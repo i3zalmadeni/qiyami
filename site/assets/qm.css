@@ -1064,3 +1064,15 @@ main.hubmain,main#main{padding-top:24px;padding-bottom:32px}
 @media (max-width:720px){.cs-g,.cs-acts,.cs-kv{grid-template-columns:1fr}.cs-kinds{grid-template-columns:1fr}}
 .cs-vw{display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid var(--line)}
 .cs-vw:last-child{border-bottom:0}.cs-vw small{color:var(--muted)}.cs-vw span{margin-inline-start:auto;color:var(--ink2);font-size:.88rem}
+/* صفحة الجلسة والتقرير السري */
+.cs-pg{padding:18px}.cs-pts{display:grid;gap:10px}.cs-pt{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:end;padding:8px 0;border-bottom:1px solid #e6eef3}
+.cs-addact{max-width:420px;margin-bottom:8px}.cs-sgs{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.cs-sg{border:1px solid #cfe0ea;border-radius:12px;padding:10px;background:#fff}.cs-sg canvas{width:100%;height:110px;border:1px dashed #8fb4c8;border-radius:8px;background:#fafdff;display:block;margin-top:6px}
+.cs-sg img{max-width:100%;height:70px;display:block;margin:6px 0}.cs-blank{height:70px;border-bottom:1px solid #7a8e99;margin:6px 0}
+@media(max-width:640px){.cs-pt{grid-template-columns:1fr}}
+.cs-rp{position:relative;background:#fff;border:1px solid #cfe0ea;border-radius:14px;padding:28px;max-width:860px;margin:12px auto}
+.cs-stamp{position:absolute;top:18px;left:22px;border:3px solid #b3261e;color:#b3261e;font-weight:800;font-size:26px;padding:2px 18px;border-radius:8px;transform:rotate(-6deg);letter-spacing:2px}
+.cs-rh{display:flex;gap:14px;align-items:center;border-bottom:3px solid #0e7c86;padding-bottom:12px;margin-bottom:10px}.cs-rh div{display:grid}
+.cs-rt{width:100%;border-collapse:collapse;margin:8px 0}.cs-rt th,.cs-rt td{border:1px solid #d5e3ea;padding:7px 10px;text-align:right}.cs-rt th{background:#eef7f9;width:28%}.cs-rt.grid thead th{width:auto}
+.cs-rp h4{color:#0b3b5a;margin:16px 0 6px}.cs-rf{margin-top:18px;border-top:1px solid #d5e3ea;padding-top:8px;font-size:12px;color:#b3261e;text-align:center}
+@media print{.no-print{display:none!important}.cs-rp{border:0;padding:0;margin:0;max-width:none}main,.wrap{padding:0!important}}

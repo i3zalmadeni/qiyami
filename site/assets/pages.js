@@ -896,41 +896,75 @@ const CS_ACT = [["listen", "استماع وتفريغ انفعالي"], ["assess
   ["parent", "التواصل مع ولي الأمر"], ["teachers", "التنسيق مع المعلمين"], ["agent", "التنسيق مع وكيل شؤون الطلاب"], ["referral", "إحالة إلى أخصائي أو جهة مختصة"], ["support_case", "فتح حالة دعم تربوي"], ["follow_up", "جدولة جلسة متابعة"]];
 const csNames = (L) => L.map((s) => esc(shortName(s.name))).join("، ");
 
-// نافذة اختيار نوع الجلسة ثم نموذج بياناتها
-function csNew(F, topics, done) {
-  const md = modal(`<div class="row2"><h3 style="margin:0">جلسة إرشادية جديدة</h3><button class="btn sm sec" data-x type="button">إغلاق</button></div><p class="sub">اختر نوع الجلسة أولاً.</p>
-    <div class="cs-kinds"><button type="button" class="cs-kind" data-k="individual">${ico("user")}<b>جلسة فردية</b><span>مع طالب واحد</span></button><button type="button" class="cs-kind" data-k="group">${ico("users")}<b>جلسة جماعية</b><span>مع مجموعة من الطلاب</span></button></div>`);
-  $("[data-x]", md.el).onclick = md.close;
-  $$("[data-k]", md.el).forEach((b) => (b.onclick = () => { md.close(); csForm(b.dataset.k, null, F, topics, done); }));
-}
+const CS_PTS = [
+  ["mood", "حالة الطالب عند بداية الجلسة", ["هادئ", "قلق", "غاضب", "حزين", "متوتر", "متعاون", "منسحب"]],
+  ["engage", "مستوى التفاعل خلال الجلسة", ["عالٍ", "متوسط", "ضعيف"]],
+  ["approach", "أسلوب الإرشاد المستخدم", ["حواري", "سلوكي معرفي", "حل المشكلات", "لعب الأدوار", "إرشاد بالقصة", "تعزيز إيجابي"]],
+  ["factor", "العامل الرئيس المؤثر", ["أسري", "دراسي", "اجتماعي", "نفسي", "سلوكي", "صحي", "اقتصادي"]],
+  ["severity", "تقدير درجة الحالة", ["بسيطة", "متوسطة", "تحتاج اهتماماً عاجلاً"]],
+  ["goal", "مدى تحقق هدف الجلسة", ["تحقق كاملاً", "تحقق جزئياً", "لم يتحقق"]],
+  ["commit", "التزام الطالب بما اتُّفق عليه", ["التزم", "التزم جزئياً", "لم يلتزم", "لم يُحدد بعد"]]];
+const CS_REC = ["متابعة الطالب في جلسة لاحقة", "تعزيز السلوك الإيجابي لدى الطالب", "التواصل مع ولي الأمر", "التنسيق مع معلمي الطالب", "إشراك الطالب في نشاط داعم", "تقديم دعم دراسي", "الإحالة إلى جهة مختصة", "لا توصيات إضافية"];
 
-function csForm(kind, ex, F, topics, done) {
-  const sel = new Map((ex?.students || []).map((s) => [s.id, s])), acts = new Set(ex?.actions || []);
-  const md = modal("", "full"), el = md.el;
-  const now = new Date(), hhmm = (ex?.session_time || now.toTimeString().slice(0, 5)).slice(0, 5);
-  el.innerHTML = `<div class="row2"><div><h3 style="margin:0">${ex ? "تعديل جلسة رقم " + ex.no : "جلسة " + CS_KIND[kind]}</h3><p class="sub" style="margin:0">بيانات سرية للموجه الطلابي.</p></div><button class="btn sm sec" data-x type="button">إغلاق</button></div>
+// صفحة الجلسة داخل النظام (بدل النافذة المنبثقة): اختيار النوع ثم النموذج بالقوائم
+function csPage(m, F, topics, kind0, ex) {
+  const back = () => (location.href = "sessions.html");
+  if (!kind0 && !ex) {
+    m.innerHTML = `<div class="row2"><div><h3 style="margin:0">جلسة إرشادية جديدة</h3><p class="sub" style="margin:0">اختر نوع الجلسة أولاً.</p></div><a class="btn sm sec" href="sessions.html">رجوع</a></div>
+      <div class="cs-kinds"><a class="cs-kind" href="session.html?k=individual">${ico("user")}<b>جلسة فردية</b><span>مع طالب واحد</span></a><a class="cs-kind" href="session.html?k=group">${ico("users")}<b>جلسة جماعية</b><span>مع مجموعة من الطلاب</span></a></div>`;
+    return;
+  }
+  const kind = ex ? ex.kind : kind0, D = ex?.details || {}, pts = D.pts || {}, anotes = D.acts || {}, recs = new Set(D.recs || []);
+  const sel = new Map((ex?.students || []).map((s) => [s.id, s])), acts = new Set(ex?.actions || []), sigs = {}, oldSig = ex?.signatures || {};
+  const el = m, hhmm = (ex?.session_time || new Date().toTimeString().slice(0, 5)).slice(0, 5);
+  const opts = (L, v, ph) => `<option value="">${ph || "اختر"}</option>${L.map((x) => `<option ${x === v ? "selected" : ""}>${esc(x)}</option>`).join("")}`;
+  el.innerHTML = `<div class="row2"><div><h3 style="margin:0">${ex ? "تعديل جلسة رقم " + ex.no : "جلسة " + CS_KIND[kind]}</h3><p class="sub" style="margin:0">بيانات سرية للموجه الطلابي.</p></div><a class="btn sm sec" href="sessions.html">رجوع</a></div>
+    <div class="card cs-pg">
     <h4 class="sec">1. بيانات الجلسة</h4>
     <div class="cs-g"><div><label for="cd">تاريخ الجلسة</label><input id="cd" type="date" max="${todayISO()}" value="${ex?.session_date || todayISO()}"></div>
       <div><label for="ct">الوقت</label><input id="ct" type="time" value="${hhmm}"></div>
       <div><label for="cm">المدة</label><select id="cm">${[15, 30, 45, 60, 90].map((n) => `<option value="${n}" ${(ex?.duration_min || 30) === n ? "selected" : ""}>${n} دقيقة</option>`).join("")}</select></div>
-      <div><label for="cl">المكان <small>(اختياري)</small></label><input id="cl" maxlength="100" placeholder="مثال: غرفة الإرشاد" value="${esc(ex?.location || "")}"></div>
+      <div><label for="cl">المكان</label><select id="cl">${opts(["غرفة الإرشاد الطلابي", "مكتب الوكيل", "الفصل الدراسي", "المصلى", "الساحة", "عن بُعد"], ex?.location, "غير محدد")}</select></div>
       <div><label for="cs">مصدر الإحالة</label><select id="cs"><option value="">غير محدد</option>${Object.entries(CS_SRC).map(([k, v]) => `<option value="${k}" ${ex?.source === k ? "selected" : ""}>${v}</option>`).join("")}</select></div>
       <div><label for="cp">محور الجلسة</label><select id="cp"><option value="">اختر المحور</option>${topics.map((t) => `<option value="${t.id}" ${ex?.topic_id === t.id ? "selected" : ""}>${esc(t.name_ar)}</option>`).join("")}</select></div></div>
     <h4 class="sec">2. ${kind === "individual" ? "الطالب" : "الطلاب المشاركون"}</h4>
     <div class="tabs"><button type="button" data-m="name" class="on">بحث بالاسم</button><button type="button" data-m="class">حسب الصف والفصل</button></div>
     <div id="cpk" class="cs-pk"></div><div class="cs-sel"><b id="cn"></b><div class="hl-chips" id="csl"></div></div>
-    <h4 class="sec">3. ما دار في الجلسة <small>(ملخص سري)</small></h4><textarea id="cu" maxlength="4000" rows="4" placeholder="وصف موضوعي لما دار في الجلسة: ما طُرح، وما لاحظه الموجه، وما اتُّفق عليه."></textarea>
-    <h4 class="sec">4. الإجراءات المتخذة</h4><div class="cs-acts">${CS_ACT.map(([k, v]) => `<label class="cs-act"><input type="checkbox" value="${k}" ${acts.has(k) ? "checked" : ""}>${v}</label>`).join("")}</div>
-    <label for="cn2">تفاصيل الإجراءات <small>(اختياري)</small></label><textarea id="cn2" maxlength="1500" rows="2"></textarea>
-    <h4 class="sec">5. التوصيات والمتابعة</h4><label for="cr">التوصيات</label><textarea id="cr" maxlength="1500" rows="2"></textarea>
-    <div class="cs-g"><div><label for="co">نتيجة الجلسة</label><select id="co">${Object.entries(CS_OUT).map(([k, v]) => `<option value="${k}" ${(ex?.outcome || "follow") === k ? "selected" : ""}>${v[0]}</option>`).join("")}</select></div>
-      <div><label for="cf">موعد المتابعة القادمة <small>(اختياري)</small></label><input id="cf" type="date" min="${todayISO()}" value="${ex?.follow_up_date || ""}"></div></div>
-    <p class="err" id="ce" role="alert"></p><div class="acts mt"><button class="btn" id="ck" type="button">${ico("check")}${ex ? "حفظ التعديل" : "حفظ الجلسة"}</button><button class="btn sec" id="cx" type="button">رجوع</button></div>`;
-  $("#cu", el).value = ex?.summary || ""; $("#cn2", el).value = ex?.action_note || ""; $("#cr", el).value = ex?.recommendations || "";
-  $("[data-x]", el).onclick = md.close; $("#cx", el).onclick = md.close;
+    <h4 class="sec">3. ما دار في الجلسة <small>(اختر من القائمة، وأضف تعليق الموجه عند وجود ملاحظة)</small></h4>
+    <div class="cs-pts">${CS_PTS.map(([k, t, L]) => `<div class="cs-pt"><div><label for="p_${k}">${t}</label><select id="p_${k}" data-p="${k}">${opts(L, pts[k]?.v)}</select></div><div><label for="n_${k}">تعليق الموجه</label><input id="n_${k}" data-n="${k}" maxlength="300" placeholder="ملاحظة (اختياري)" value="${esc(pts[k]?.n || "")}"></div></div>`).join("")}</div>
+    <label for="cu">ملخص موضوعي للجلسة <small>(اختياري)</small></label><textarea id="cu" maxlength="4000" rows="3"></textarea>
+    <h4 class="sec">4. الإجراءات المتخذة</h4>
+    <div class="cs-addact"><select id="aa" aria-label="إضافة إجراء">${`<option value="">اختر إجراءً لإضافته</option>` + CS_ACT.map(([k, v]) => `<option value="${k}">${v}</option>`).join("")}</select></div><div id="al"></div>
+    <h4 class="sec">5. التوصيات والمتابعة</h4>
+    <div class="cs-acts">${CS_REC.map((r) => `<label class="cs-act"><input type="checkbox" data-r="${esc(r)}" ${recs.has(r) ? "checked" : ""}>${esc(r)}</label>`).join("")}</div>
+    <label for="nr">تعليق الموجه على التوصيات</label><input id="nr" maxlength="300" placeholder="ملاحظة (اختياري)" value="${esc(D.rec_note || "")}">
+    <div class="cs-g mt"><div><label for="co">نتيجة الجلسة</label><select id="co">${Object.entries(CS_OUT).map(([k, v]) => `<option value="${k}" ${(ex?.outcome || "follow") === k ? "selected" : ""}>${v[0]}</option>`).join("")}</select></div>
+      <div><label for="cf">موعد المتابعة القادمة</label><input id="cf" type="date" min="${todayISO()}" value="${ex?.follow_up_date || ""}"></div></div>
+    <h4 class="sec">6. توقيع الطالب بالاطلاع <small>(أقرّ بأنني اطلعت على هذه الجلسة)</small></h4><div id="sg" class="cs-sgs"></div>
+    <p class="err" id="ce" role="alert"></p><div class="acts mt"><button class="btn" id="ck" type="button">${ico("check")}${ex ? "حفظ التعديل" : "حفظ الجلسة"}</button><a class="btn sec" href="sessions.html">رجوع</a></div></div>`;
+  $("#cu", el).value = ex?.summary || "";
+  // الإجراءات: تُضاف من القائمة ولكل إجراء تعليق
+  const drawActs = () => { $("#al", el).innerHTML = [...acts].map((k) => `<div class="cs-pt"><div><b>${esc(CS_ACT.find((x) => x[0] === k)?.[1] || k)}</b></div><div><input data-an="${k}" maxlength="300" placeholder="تعليق الموجه (اختياري)" value="${esc(anotes[k] || "")}"> <button type="button" class="btn sm sec" data-ar="${k}">إزالة</button></div></div>`).join("");
+    $$("[data-an]", el).forEach((i) => (i.oninput = () => (anotes[i.dataset.an] = i.value))); $$("[data-ar]", el).forEach((b) => (b.onclick = () => { acts.delete(b.dataset.ar); delete anotes[b.dataset.ar]; drawActs(); })); };
+  $("#aa", el).onchange = (e) => { if (e.target.value) { acts.add(e.target.value); e.target.value = ""; drawActs(); } };
+  drawActs();
+  // التوقيع
+  const drawSig = () => { const box = $("#sg", el);
+    if (!sel.size) { box.innerHTML = '<p class="sub">اختر الطلاب أولاً ليظهر توقيع كل طالب.</p>'; return; }
+    box.innerHTML = [...sel.values()].map((s) => `<div class="cs-sg" data-s="${s.id}"><b>${esc(shortName(s.name))}</b><small>${klass(s)}</small>
+      ${oldSig[s.id] && !sigs[s.id] ? `<img alt="توقيع" src="${oldSig[s.id].data}"><small>وُقّع ${esc(fmtT(oldSig[s.id].at))}</small>` : ""}
+      <canvas width="360" height="130" aria-label="مساحة التوقيع"></canvas><div class="acts"><button type="button" class="btn sm sec" data-c="${s.id}">مسح</button></div></div>`).join("");
+    $$(".cs-sg", box).forEach((d) => { const id = d.dataset.s, cv = $("canvas", d), g = cv.getContext("2d"); let on = false, dirty = false;
+      g.lineWidth = 2.2; g.lineCap = "round"; g.strokeStyle = "#0b3b5a";
+      const pt = (e) => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * cv.width / r.width, (e.clientY - r.top) * cv.height / r.height]; };
+      cv.style.touchAction = "none";
+      cv.onpointerdown = (e) => { on = true; cv.setPointerCapture(e.pointerId); const [x, y] = pt(e); g.beginPath(); g.moveTo(x, y); };
+      cv.onpointermove = (e) => { if (!on) return; const [x, y] = pt(e); g.lineTo(x, y); g.stroke(); dirty = true; };
+      cv.onpointerup = () => { on = false; if (dirty) sigs[id] = cv.toDataURL("image/png"); };
+      $("[data-c]", d).onclick = () => { g.clearRect(0, 0, cv.width, cv.height); dirty = false; delete sigs[id]; delete oldSig[id]; const im = $("img", d); if (im) im.remove(); sigs[id] = null; }; }); };
   const drawSel = () => { $("#cn", el).textContent = kind === "individual" ? (sel.size ? "" : "لم يُختر الطالب بعد") : `المختارون: ${sel.size}`;
     $("#csl", el).innerHTML = [...sel.values()].map((s) => `<span class="hl-chip cs-chip">${esc(shortName(s.name))}<small>${klass(s)}</small><button type="button" data-rm="${s.id}" aria-label="إزالة ${esc(s.name)}">${ico("x")}</button></span>`).join("");
-    $$("[data-rm]", el).forEach((b) => (b.onclick = () => { sel.delete(b.dataset.rm); drawSel(); if (mode === "class") drawRoster(); })); };
+    $$("[data-rm]", el).forEach((b) => (b.onclick = () => { sel.delete(b.dataset.rm); drawSel(); if (mode === "class") drawRoster(); })); drawSig(); };
   const add = (s) => { if (kind === "individual") sel.clear(); sel.set(s.id, { id: s.id, name: s.name, grade: s.grade, section: s.section }); drawSel(); };
   let mode = "name", grade = "", section = "", rows = [], pick = new Set();
   const drawRoster = () => { const r = $("#csr", el); if (!r) return;
@@ -957,11 +991,16 @@ function csForm(kind, ex, F, topics, done) {
     if (!$("#cp", el).value) { er.textContent = "اختر محور الجلسة."; return; }
     if (kind === "individual" && sel.size !== 1) { er.textContent = "اختر الطالب."; return; }
     if (kind === "group" && sel.size < 2) { er.textContent = "الجلسة الجماعية تتطلب طالبين على الأقل."; return; }
+    const P = {}; $$("[data-p]", el).forEach((x) => { const k = x.dataset.p, n = $("#n_" + k, el).value.trim(); if (x.value || n) P[k] = { v: x.value, n }; });
+    const A = {}; acts.forEach((k) => { if ((anotes[k] || "").trim()) A[k] = anotes[k].trim(); });
+    const R = $$("[data-r]", el).filter((i) => i.checked).map((i) => i.dataset.r);
+    const det = { pts: P, acts: A, recs: R, rec_note: $("#nr", el).value.trim() };
+    const SG = {}; Object.entries(sigs).forEach(([k, v]) => { if (sel.has(k)) SG[k] = v; });
     btn.disabled = true;
     try { const r = await rpc("qm_cs_save", { p_id: ex?.id || null, p_kind: kind, p_date: $("#cd", el).value, p_time: $("#ct", el).value || null, p_duration: +$("#cm", el).value, p_location: $("#cl", el).value, p_source: $("#cs", el).value || null,
-        p_topic: $("#cp", el).value, p_summary: $("#cu", el).value, p_actions: $$(".cs-act input:checked", el).map((i) => i.value), p_action_note: $("#cn2", el).value, p_recommend: $("#cr", el).value,
-        p_follow: $("#cf", el).value || null, p_outcome: $("#co", el).value, p_students: [...sel.keys()] });
-      md.close(); toast(ex ? "حُفظ التعديل" : "حُفظت الجلسة رقم " + r.no); done && done();
+        p_topic: $("#cp", el).value, p_summary: $("#cu", el).value, p_actions: [...acts], p_action_note: "", p_recommend: R.join("، "),
+        p_follow: $("#cf", el).value || null, p_outcome: $("#co", el).value, p_students: [...sel.keys()], p_details: det, p_signatures: SG });
+      toast(ex ? "حُفظ التعديل" : "حُفظت الجلسة رقم " + r.no); setTimeout(() => (location.href = "session-report.html?id=" + r.id), 500);
     } catch (e) { er.textContent = mapErr(e); btn.disabled = false; } };
 }
 
@@ -975,9 +1014,9 @@ async function csDetail(id, F, topics, onChange) {
       ${d.actions.length ? `<h4 class="sec">الإجراءات المتخذة</h4><div class="hl-chips">${d.actions.map((a) => `<span class="hl-chip">${esc(CS_ACT.find((x) => x[0] === a)?.[1] || a)}</span>`).join("")}</div>${d.action_note ? `<p class="sub">${esc(d.action_note)}</p>` : ""}` : ""}
       ${d.recommendations ? `<h4 class="sec">التوصيات</h4><p style="white-space:pre-wrap">${esc(d.recommendations)}</p>` : ""}
       <h4 class="sec">سجل المشاهدة</h4><div id="cvw"><p class="sub">جارٍ التحميل…</p></div>
-      ${d.can_edit ? `<div class="acts mt"><button class="btn" id="ced" type="button">تعديل الجلسة</button></div>` : ""}`;
+      <div class="acts mt"><a class="btn" href="session-report.html?id=${d.id}">تقرير الجلسة</a>${d.can_edit ? `<button class="btn sec" id="ced" type="button">تعديل الجلسة</button>` : ""}</div>`;
     rpc("qm_cs_views_list", { p_session: id }).then((V) => { $("#cvw", md.el).innerHTML = V.rows.length ? V.rows.map((r) => `<div class="cs-vw"><b>${esc(r.viewer)}</b>${r.role ? `<small>${esc(r.role)}</small>` : ""}<span>${esc(fmtT(r.viewed_at))}</span></div>`).join("") : '<p class="sub">لا مشاهدات.</p>'; }).catch(() => { $("#cvw", md.el).innerHTML = ""; });
-    $("[data-x]", md.el).onclick = md.close; if (d.can_edit) $("#ced", md.el).onclick = () => { md.close(); csForm(d.kind, d, F, topics, onChange); };
+    $("[data-x]", md.el).onclick = md.close; if (d.can_edit) $("#ced", md.el).onclick = () => (location.href = "session.html?id=" + d.id);
   } catch (e) { md.el.innerHTML = `<p class="err">${esc(mapErr(e))}</p><div class="acts mt"><button class="btn sec" data-x type="button">إغلاق</button></div>`; $("[data-x]", md.el).onclick = md.close; }
 }
 
@@ -993,7 +1032,7 @@ PAGES.sessions = () => boot("sessions.html", async (m, c) => {
     } catch (e) { $("#cl").innerHTML = `<p class="err">${esc(mapErr(e))}</p>`; } };
   $$("#ck button").forEach((b) => (b.onclick = () => { st.kind = b.dataset.k; $$("#ck button").forEach((x) => x.classList.toggle("on", x === b)); load(); }));
   let tm; $("#cq").oninput = (e) => { clearTimeout(tm); tm = setTimeout(() => { st.q = e.target.value.trim(); load(); }, 250); };
-  if (c.canCs) $("#cnw").onclick = () => csNew(F, topics, load);
+  if (c.canCs) $("#cnw").onclick = () => (location.href = "session.html");
   const loadViews = async (who) => { const box = $("#cvv"); box.innerHTML = '<p class="sub">جارٍ التحميل…</p>';
     try { const V = await rpc("qm_cs_views_list", { p_viewer: who || null });
       box.innerHTML = `<p class="sub">من شاهد أي جلسة ومتى. اختر شخصاً لرؤية الجلسات التي شاهدها.</p><div class="gr-chips" id="cvc"><button type="button" data-w="" aria-pressed="${!who}">الكل</button>${V.viewers.map((v) => `<button type="button" data-w="${v.id}" aria-pressed="${v.id === who}">${esc(shortName(v.name))}${v.role ? `<small>${esc(v.role)}</small>` : ""}<small>${v.n}</small></button>`).join("")}</div>
@@ -1005,3 +1044,34 @@ PAGES.sessions = () => boot("sessions.html", async (m, c) => {
   await load();
 }, { role: "cs" });
 PAGES.health = () => openHub("health.html");
+
+PAGES.session = () => boot("sessions.html", async (m, c) => {
+  if (!c.canCs) { m.innerHTML = '<p class="err">لا تملك صلاحية إضافة الجلسات الإرشادية.</p>'; return; }
+  const q = new URLSearchParams(location.search), [F, topics] = await Promise.all([rpc("qm_pub_filters"), rpc("qm_cs_topics_list")]);
+  let ex = null; if (q.get("id")) { try { ex = await rpc("qm_cs_get", { p_id: q.get("id") }); } catch (e) { m.innerHTML = `<p class="err">${esc(mapErr(e))}</p>`; return; } }
+  csPage(m, F, topics, ["individual", "group"].includes(q.get("k")) ? q.get("k") : null, ex);
+}, { role: "cs" });
+
+// تقرير الجلسة السري بالهوية المعتمدة
+PAGES.sessionReport = () => boot("sessions.html", async (m) => {
+  const id = new URLSearchParams(location.search).get("id"); let d;
+  try { d = await rpc("qm_cs_get", { p_id: id }); } catch (e) { m.innerHTML = `<p class="err">${esc(mapErr(e))}</p>`; return; }
+  const D = d.details || {}, P = D.pts || {}, o = CS_OUT[d.outcome], kv = (k, v) => (v ? `<tr><th>${k}</th><td>${esc(v)}</td></tr>` : "");
+  const pts = CS_PTS.filter(([k]) => P[k] && (P[k].v || P[k].n)).map(([k, t]) => `<tr><td>${t}</td><td>${esc(P[k].v || "")}</td><td>${esc(P[k].n || "")}</td></tr>`).join("");
+  const acts = (d.actions || []).map((a) => `<tr><td>${esc(CS_ACT.find((x) => x[0] === a)?.[1] || a)}</td><td>${esc((D.acts || {})[a] || "")}</td></tr>`).join("");
+  m.innerHTML = `<div class="acts no-print"><a class="btn sm sec" href="sessions.html">رجوع</a><button class="btn sm" id="pr" type="button">${ico("check")}طباعة التقرير</button></div>
+    <article class="cs-rp"><div class="cs-stamp">سري</div>
+      <header class="cs-rh">${moeHTML}<div><b>متوسطة لبيد بن ربيعة</b><small>الإرشاد الطلابي · نظام قيمي</small></div></header>
+      <h2>تقرير جلسة إرشادية ${CS_KIND[d.kind]}</h2><p class="sub">رقم الجلسة ${d.no} · ${esc(fmtDay(d.session_date))}${d.session_time ? " · " + esc(String(d.session_time).slice(0, 5)) : ""}</p>
+      <table class="cs-rt"><tbody>${kv("محور الجلسة", d.topic)}${kv("مصدر الإحالة", CS_SRC[d.source])}${kv("المدة", d.duration_min ? d.duration_min + " دقيقة" : "")}${kv("المكان", d.location)}${kv("الموجه الطلابي", d.counselor)}${kv("نتيجة الجلسة", o[0])}${kv("موعد المتابعة", d.follow_up_date ? fmtDay(d.follow_up_date) : "")}</tbody></table>
+      <h4>${d.kind === "individual" ? "الطالب" : "الطلاب المشاركون"}</h4><p>${d.students.map((s) => `${esc(s.name)} (${klass(s)})`).join("، ")}</p>
+      ${pts ? `<h4>ما دار في الجلسة</h4><table class="cs-rt grid"><thead><tr><th>البند</th><th>التقدير</th><th>تعليق الموجه</th></tr></thead><tbody>${pts}</tbody></table>` : ""}
+      ${d.summary ? `<h4>ملخص الجلسة</h4><p style="white-space:pre-wrap">${esc(d.summary)}</p>` : ""}
+      ${acts ? `<h4>الإجراءات المتخذة</h4><table class="cs-rt grid"><thead><tr><th>الإجراء</th><th>تعليق الموجه</th></tr></thead><tbody>${acts}</tbody></table>` : ""}
+      ${d.recommendations ? `<h4>التوصيات</h4><p>${esc(d.recommendations)}${D.rec_note ? `<br><small>تعليق الموجه: ${esc(D.rec_note)}</small>` : ""}</p>` : ""}
+      <h4>إقرار الاطلاع</h4><p class="sub">أقرّ أنا الطالب بأنني اطلعت على هذه الجلسة.</p>
+      <div class="cs-sgs rp">${d.students.map((s) => { const g = d.signatures[s.id]; return `<div class="cs-sg"><b>${esc(shortName(s.name))}</b>${g ? `<img alt="توقيع ${esc(s.name)}" src="${g.data}"><small>${esc(fmtT(g.at))}</small>` : '<div class="cs-blank"></div><small>لم يوقّع بعد</small>'}</div>`; }).join("")}
+        <div class="cs-sg"><b>الموجه الطلابي</b><div class="cs-blank"></div><small>${esc(d.counselor || "")}</small></div></div>
+      <footer class="cs-rf">وثيقة سرية: للموجه الطلابي ومن له صلاحية الاطلاع فقط، ولا يجوز تداولها.</footer></article>`;
+  $("#pr").onclick = () => window.print();
+}, { role: "cs" });
