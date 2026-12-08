@@ -920,29 +920,35 @@ function csPage(m, F, topics, kind0, ex) {
   const el = m, hhmm = (ex?.session_time || new Date().toTimeString().slice(0, 5)).slice(0, 5);
   const opts = (L, v, ph) => `<option value="">${ph || "اختر"}</option>${L.map((x) => `<option ${x === v ? "selected" : ""}>${esc(x)}</option>`).join("")}`;
   el.innerHTML = `<div class="row2"><div><h3 style="margin:0">${ex ? "تعديل جلسة رقم " + ex.no : "جلسة " + CS_KIND[kind]}</h3><p class="sub" style="margin:0">بيانات سرية للموجه الطلابي.</p></div><a class="btn sm sec" href="sessions.html">رجوع</a></div>
-    <div class="card cs-pg">
-    <h4 class="sec">1. بيانات الجلسة</h4>
+    <div class="cs-parts">
+    <section class="cs-sec c1"><h4 class="cs-st"><i>1</i>بيانات الجلسة</h4>
     <div class="cs-g"><div><label for="cd">تاريخ الجلسة</label><input id="cd" type="date" max="${todayISO()}" value="${ex?.session_date || todayISO()}"></div>
       <div><label for="ct">الوقت</label><input id="ct" type="time" value="${hhmm}"></div>
       <div><label for="cm">المدة</label><select id="cm">${[15, 30, 45, 60, 90].map((n) => `<option value="${n}" ${(ex?.duration_min || 30) === n ? "selected" : ""}>${n} دقيقة</option>`).join("")}</select></div>
       <div><label for="cl">المكان</label><select id="cl">${opts(["غرفة الإرشاد الطلابي", "مكتب الوكيل", "الفصل الدراسي", "المصلى", "الساحة", "عن بُعد"], ex?.location, "غير محدد")}</select></div>
       <div><label for="cs">مصدر الإحالة</label><select id="cs"><option value="">غير محدد</option>${Object.entries(CS_SRC).map(([k, v]) => `<option value="${k}" ${ex?.source === k ? "selected" : ""}>${v}</option>`).join("")}</select></div>
       <div><label for="cp">محور الجلسة</label><select id="cp"><option value="">اختر المحور</option>${topics.map((t) => `<option value="${t.id}" ${ex?.topic_id === t.id ? "selected" : ""}>${esc(t.name_ar)}</option>`).join("")}</select></div></div>
-    <h4 class="sec">2. ${kind === "individual" ? "الطالب" : "الطلاب المشاركون"}</h4>
+    </section>
+    <section class="cs-sec c2"><h4 class="cs-st"><i>2</i>${kind === "individual" ? "الطالب" : "الطلاب المشاركون"}</h4>
     <div class="tabs"><button type="button" data-m="name" class="on">بحث بالاسم</button><button type="button" data-m="class">حسب الصف والفصل</button></div>
     <div id="cpk" class="cs-pk"></div><div class="cs-sel"><b id="cn"></b><div class="hl-chips" id="csl"></div></div>
-    <h4 class="sec">3. ما دار في الجلسة <small>(اختر من القائمة، وأضف تعليق الموجه عند وجود ملاحظة)</small></h4>
+    </section>
+    <section class="cs-sec c3"><h4 class="cs-st"><i>3</i>ما دار في الجلسة <small>(اختر من القائمة، وأضف تعليق الموجه عند وجود ملاحظة)</small></h4>
     <div class="cs-pts">${CS_PTS.map(([k, t, L]) => `<div class="cs-pt"><div><label for="p_${k}">${t}</label><select id="p_${k}" data-p="${k}">${opts(L, pts[k]?.v)}</select></div><div><label for="n_${k}">تعليق الموجه</label><input id="n_${k}" data-n="${k}" maxlength="300" placeholder="ملاحظة (اختياري)" value="${esc(pts[k]?.n || "")}"></div></div>`).join("")}</div>
     <label for="cu">ملخص موضوعي للجلسة <small>(اختياري)</small></label><textarea id="cu" maxlength="4000" rows="3"></textarea>
-    <h4 class="sec">4. الإجراءات المتخذة</h4>
+    </section>
+    <section class="cs-sec c5"><h4 class="cs-st"><i>4</i>الإجراءات المتخذة</h4>
     <div class="cs-addact"><select id="aa" aria-label="إضافة إجراء">${`<option value="">اختر إجراءً لإضافته</option>` + CS_ACT.map(([k, v]) => `<option value="${k}">${v}</option>`).join("")}</select></div><div id="al"></div>
-    <h4 class="sec">5. التوصيات والمتابعة</h4>
+    </section>
+    <section class="cs-sec c4"><h4 class="cs-st"><i>5</i>التوصيات والمتابعة</h4>
     <div class="cs-acts">${CS_REC.map((r) => `<label class="cs-act"><input type="checkbox" data-r="${esc(r)}" ${recs.has(r) ? "checked" : ""}>${esc(r)}</label>`).join("")}</div>
     <label for="nr">تعليق الموجه على التوصيات</label><input id="nr" maxlength="300" placeholder="ملاحظة (اختياري)" value="${esc(D.rec_note || "")}">
     <div class="cs-g mt"><div><label for="co">نتيجة الجلسة</label><select id="co">${Object.entries(CS_OUT).map(([k, v]) => `<option value="${k}" ${(ex?.outcome || "follow") === k ? "selected" : ""}>${v[0]}</option>`).join("")}</select></div>
       <div><label for="cf">موعد المتابعة القادمة</label><input id="cf" type="date" min="${todayISO()}" value="${ex?.follow_up_date || ""}"></div></div>
-    <h4 class="sec">6. توقيع الطالب بالاطلاع <small>(أقرّ بأنني اطلعت على هذه الجلسة)</small></h4><div id="sg" class="cs-sgs"></div>
-    <p class="err" id="ce" role="alert"></p><div class="acts mt"><button class="btn" id="ck" type="button">${ico("check")}${ex ? "حفظ التعديل" : "حفظ الجلسة"}</button><a class="btn sec" href="sessions.html">رجوع</a></div></div>`;
+    </section>
+    <section class="cs-sec c6"><h4 class="cs-st"><i>6</i>توقيع الطالب بالاطلاع <small>(أقرّ بأنني اطلعت على هذه الجلسة)</small></h4><div id="sg" class="cs-sgs"></div>
+    </section></div>
+    <div class="card cs-pg mt"><p class="err" id="ce" role="alert"></p><div class="acts mt"><button class="btn" id="ck" type="button">${ico("check")}${ex ? "حفظ التعديل" : "حفظ الجلسة"}</button><a class="btn sec" href="sessions.html">رجوع</a></div></div>`;
   $("#cu", el).value = ex?.summary || "";
   // الإجراءات: تُضاف من القائمة ولكل إجراء تعليق
   const drawActs = () => { $("#al", el).innerHTML = [...acts].map((k) => `<div class="cs-pt"><div><b>${esc(CS_ACT.find((x) => x[0] === k)?.[1] || k)}</b></div><div><input data-an="${k}" maxlength="300" placeholder="تعليق الموجه (اختياري)" value="${esc(anotes[k] || "")}"> <button type="button" class="btn sm sec" data-ar="${k}">إزالة</button></div></div>`).join("");
