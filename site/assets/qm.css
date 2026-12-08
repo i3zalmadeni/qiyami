@@ -1039,3 +1039,26 @@ main.hubmain,main#main{padding-top:24px;padding-bottom:32px}
 .hl-tb .gr-ib[data-end] .ico,.hl-tb .gr-ib[data-del] .ico{width:18px;height:18px;stroke:var(--bad);stroke-width:2.4}
 .hl-tb .gr-ib[data-end]:hover,.hl-tb .gr-ib[data-del]:hover,.hl-tb .gr-ib.sure{background:var(--bad);color:#fff}
 .hl-tb .gr-ib[data-end]:hover .ico,.hl-tb .gr-ib[data-del]:hover .ico,.hl-tb .gr-ib.sure .ico{stroke:#fff}
+/* جلسات الإرشاد */
+.cs-kinds{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+.cs-kind{display:grid;gap:4px;justify-items:center;padding:26px 14px;border:1.5px solid var(--line);border-radius:16px;background:var(--surface);color:var(--ink);font:inherit;cursor:pointer;transition:.15s}
+.cs-kind:hover{border-color:var(--brand);background:var(--brandsoft)}
+.cs-kind .ico{width:34px;height:34px;color:var(--brand2)}
+.cs-kind b{font-size:1.1rem}.cs-kind span{color:var(--muted);font-size:.88rem}
+.cs-g{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.cs-g input,.cs-g select{width:100%}
+.cs-pk{margin:10px 0}
+.cs-sel{margin-top:10px;display:grid;gap:6px}
+.cs-chip{gap:6px}.cs-chip small{opacity:.75;font-weight:500}
+.cs-chip button{border:0;background:none;color:var(--bad);cursor:pointer;display:inline-grid;place-items:center;padding:0}
+.cs-chip button .ico{width:15px;height:15px;stroke-width:2.4}
+.cs-r{display:flex;align-items:center;gap:10px;padding:9px 16px;border-bottom:1px solid var(--line);cursor:pointer}
+.cs-r:last-child{border-bottom:0}.cs-r.in{opacity:.6}
+.cs-r input{width:18px;height:18px;accent-color:var(--brand)}
+.cs-acts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
+.cs-act{display:flex;align-items:center;gap:8px;padding:9px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface);font-weight:500;cursor:pointer}
+.cs-act input{width:18px;height:18px;accent-color:var(--brand)}
+.cs-kv{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:12px 0}
+.cs-kv small{display:block;color:var(--muted)}
+.cs-it{cursor:pointer}.cs-it:hover,.cs-it:focus-visible{border-color:var(--brand)}
+@media (max-width:720px){.cs-g,.cs-acts,.cs-kv{grid-template-columns:1fr}.cs-kinds{grid-template-columns:1fr}}
