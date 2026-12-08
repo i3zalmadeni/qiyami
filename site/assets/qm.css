@@ -1087,3 +1087,5 @@ main.hubmain,main#main{padding-top:24px;padding-bottom:32px}
 .cs-cf .cs-act input{flex:0 0 18px}
 .cs-pt .btn{margin-top:6px}
 .cs-sg canvas{max-width:100%}
+.cs-cgrid{align-items:start}.cs-g{align-items:end}.cs-g input[type=date],.cs-g input[type=time]{min-width:0;height:auto}
+.cs-pg input[type=search],.cs-pg .pick input{width:100%}
