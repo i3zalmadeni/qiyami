@@ -386,6 +386,7 @@ const PERM_COLS = [
   ["behavior", "السلوك السلبي", "تسجيل الوقائع ورفعها إلى الوكيل", 1],
   ["agent", "وكيل شؤون الطلاب", "يستقبل الوقائع ويعالجها"],
   ["counselor", "الموجه الطلابي", "الحالات الإجرائية والدعم"],
+  ["cs_add", "إضافة جلسات إرشاد", "تسجيل الجلسات الإرشادية وتعديلها (الموجه الطلابي ومدير النواة يملكانها دائماً)"],
   ["all_sections", "كل الفصول", "يمنح النقاط والأوسمة لكل المتعلمين دون إسناد تدريس"],
   ["portal_admin", "مدير البوابة", "الصلاحيات وإدارة البوابة (يمنحها مدير النواة)"],
 ];
@@ -981,8 +982,8 @@ async function csDetail(id, F, topics, onChange) {
 }
 
 PAGES.sessions = () => boot("sessions.html", async (m, c) => {
-  const [F, topics] = await Promise.all([rpc("qm_pub_filters"), c.isCounselor ? rpc("qm_cs_topics_list") : []]), st = { q: "", kind: "" };
-  m.innerHTML = `<div class="tabs" id="cvt"><button type="button" data-v="list" class="on">الجلسات</button><button type="button" data-v="views">سجل المشاهدة</button></div><div id="cpg"><div class="row2"><div class="tabs" id="ck">${[["", "الكل"], ["individual", "فردية"], ["group", "جماعية"]].map(([k, v]) => `<button type="button" data-k="${k}" class="${k === "" ? "on" : ""}">${v}</button>`).join("")}</div>${c.isCounselor ? `<button class="btn" id="cnw" type="button">${ico("plus")}جلسة إرشادية جديدة</button>` : ""}</div>
+  const [F, topics] = await Promise.all([rpc("qm_pub_filters"), c.canCs ? rpc("qm_cs_topics_list") : []]), st = { q: "", kind: "" };
+  m.innerHTML = `<div class="tabs" id="cvt"><button type="button" data-v="list" class="on">الجلسات</button><button type="button" data-v="views">سجل المشاهدة</button></div><div id="cpg"><div class="row2"><div class="tabs" id="ck">${[["", "الكل"], ["individual", "فردية"], ["group", "جماعية"]].map(([k, v]) => `<button type="button" data-k="${k}" class="${k === "" ? "on" : ""}">${v}</button>`).join("")}</div>${c.canCs ? `<button class="btn" id="cnw" type="button">${ico("plus")}جلسة إرشادية جديدة</button>` : ""}</div>
     <div class="form" style="max-width:420px;margin:12px 0"><input id="cq" type="search" placeholder="ابحث باسم الطالب" aria-label="بحث باسم الطالب" autocomplete="off"></div><div id="cl"></div>
     <p class="sub">جلسات الإرشاد سرية: يسجّلها الموجه الطلابي، ويطّلع عليها مدير المدرسة ووكيل شؤون الطلاب ومدير النواة للقراءة فقط. تُسجَّل كل مشاهدة باسم صاحبها.</p></div><div id="cvv" hidden></div>`;
   const load = async () => { try { const L = await rpc("qm_cs_list", { p_q: st.q || null, p_kind: st.kind || null });
@@ -992,7 +993,7 @@ PAGES.sessions = () => boot("sessions.html", async (m, c) => {
     } catch (e) { $("#cl").innerHTML = `<p class="err">${esc(mapErr(e))}</p>`; } };
   $$("#ck button").forEach((b) => (b.onclick = () => { st.kind = b.dataset.k; $$("#ck button").forEach((x) => x.classList.toggle("on", x === b)); load(); }));
   let tm; $("#cq").oninput = (e) => { clearTimeout(tm); tm = setTimeout(() => { st.q = e.target.value.trim(); load(); }, 250); };
-  if (c.isCounselor) $("#cnw").onclick = () => csNew(F, topics, load);
+  if (c.canCs) $("#cnw").onclick = () => csNew(F, topics, load);
   const loadViews = async (who) => { const box = $("#cvv"); box.innerHTML = '<p class="sub">جارٍ التحميل…</p>';
     try { const V = await rpc("qm_cs_views_list", { p_viewer: who || null });
       box.innerHTML = `<p class="sub">من شاهد أي جلسة ومتى. اختر شخصاً لرؤية الجلسات التي شاهدها.</p><div class="gr-chips" id="cvc"><button type="button" data-w="" aria-pressed="${!who}">الكل</button>${V.viewers.map((v) => `<button type="button" data-w="${v.id}" aria-pressed="${v.id === who}">${esc(shortName(v.name))}${v.role ? `<small>${esc(v.role)}</small>` : ""}<small>${v.n}</small></button>`).join("")}</div>

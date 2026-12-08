@@ -324,7 +324,7 @@ async function boot(page, render, o = {}) {
   let who;
   try { who = await rpc("qm_whoami"); } catch (e) { console.error(e); fail(/does not exist|schema cache|Could not find/i.test(String(e.message)) ? "لم يُنفَّذ سكربت قاعدة بيانات قيمي بعد (supabase/migrations/0201)." : "تعذر الاتصال بالخادم أو التحقق من حسابك."); return; }
   if (!who) { await doLogout("login.html?e=nostaff"); return; }
-  const ctx = { who, uid: session.user.id, isAdmin: who.is_admin, isCoreAdmin: !!who.is_core_admin, isAgent: who.is_agent, isCounselor: who.is_counselor,
+  const ctx = { who, uid: session.user.id, isAdmin: who.is_admin, isCoreAdmin: !!who.is_core_admin, isAgent: who.is_agent, isCounselor: who.is_counselor, canCs: !!who.can_cs,
     allSections: who.all_sections !== false, mySections: new Set(who.my_sections || []),
     canReinforce: who.can_reinforce !== false, canBehavior: who.can_behavior !== false, canReports: !!(who.is_admin || who.is_agent || who.is_counselor),   // التقارير ليست للمعلم
     role: who.is_agent ? "وكيل شؤون الطلاب" : who.is_counselor ? "الموجه الطلابي" : who.is_admin ? "مدير النواة الرقمية" : "المعلم" };
@@ -332,11 +332,11 @@ async function boot(page, render, o = {}) {
   // لوحة المعلم: منح النقاط وتسجيل السلوك فقط. لوحة المنسق: المتابعة والاعتماد والتقارير والإدارة دون المنح والتسجيل الشخصي.
   ctx.canSwitch = !!who.is_admin; ctx.view = window.RoleSwitch ? RoleSwitch.view("qiyami", ctx.uid, ctx.canSwitch) : "coord";
   const asCoord = ctx.canSwitch && ctx.view === "coord";
-  if (ctx.canSwitch && ctx.view === "teacher") Object.assign(ctx, { isAdmin: false, isCoreAdmin: false, isAgent: false, isCounselor: false, canReports: false, role: "المعلم" });
+  if (ctx.canSwitch && ctx.view === "teacher") Object.assign(ctx, { isAdmin: false, isCoreAdmin: false, isAgent: false, isCounselor: false, canCs: false, canReports: false, role: "المعلم" });
   if (asCoord) Object.assign(ctx, { canReinforce: false, canBehavior: false });
   window.__qm = ctx;
   const ok = (r) => r === "coord" ? asCoord : !(asCoord && ["neg", "teach", "reinforce", "behavior"].includes(r)) && ok0(r);
-  const ok0 = (r) => r === "all" || (r === "support" && (ctx.isAgent || ctx.isCounselor)) || (r === "report" && ctx.canReports) || (r === "reinforce" && ctx.canReinforce) || (r === "behavior" && ctx.canBehavior) || (r === "pos" && !ctx.isAgent) || (r === "neg" && ctx.canBehavior && !ctx.isAgent) || (r === "teach" && ctx.isAgent) || (r === "agent" && ctx.isAgent) || (r === "counselor" && ctx.isCounselor) || (r === "cs" && (ctx.isCounselor || ctx.isAdmin || ctx.isAgent)) || (r === "csn" && (ctx.isCounselor || (ctx.isAdmin && !ctx.isAgent))) || (r === "health" && (ctx.isCounselor || ctx.isAdmin)) || (r === "admin" && ctx.isAdmin);
+  const ok0 = (r) => r === "all" || (r === "support" && (ctx.isAgent || ctx.isCounselor)) || (r === "report" && ctx.canReports) || (r === "reinforce" && ctx.canReinforce) || (r === "behavior" && ctx.canBehavior) || (r === "pos" && !ctx.isAgent) || (r === "neg" && ctx.canBehavior && !ctx.isAgent) || (r === "teach" && ctx.isAgent) || (r === "agent" && ctx.isAgent) || (r === "counselor" && ctx.isCounselor) || (r === "cs" && (ctx.canCs || ctx.isCounselor || ctx.isAdmin || ctx.isAgent)) || (r === "csn" && (ctx.isCounselor || (ctx.isAdmin && !ctx.isAgent))) || (r === "health" && (ctx.isCounselor || ctx.isAdmin)) || (r === "admin" && ctx.isAdmin);
   // الوكيل: صفحتا السلوك الإيجابي والسلبي مدموجتان في «مهامي معلّماً»، فتُحوَّل روابطهما إليها مع الصفحة الفرعية نفسها
   if (ctx.isAgent && hub && (hub.page === "positive.html" || hub.page === "negative.html")) { const u = new URLSearchParams(location.search); u.set("tab", hub.tab); location.replace("teach.html?" + u); return; }
   // لوحة المنسق: التقارير في «الرئيسية»، والصلاحيات خطوة في «إدارة البوابة»؛ والمتابعة والدعم داخل قسم الوكيل أو الموجه
