@@ -250,6 +250,8 @@ function bindIncidents(root, reload) {
 
 // ===== الهيكل: ترويسة لوحة التحكم بنمط أنظمة النواة، والقائمة بحسب الدور =====
 // r: all | agent | counselor | admin
+// أسماء مختصرة في الشريط الداكن ليظهر كل التبويبات، والاسم الكامل في الشريط الأبيض
+const NAV_SHORT = { "positive.html": "الإيجابي", "negative.html": "السلبي", "students.html": "المتعلمون", "agent.html": "الوقائع", "counselor.html": "الحالات", "sessions.html": "الإرشاد", "health.html": "الصحية", "teach.html": "مهامي", "admin.html": "الإدارة" };
 const NAV = [
   ["dashboard.html", "مكتبي الإلكتروني", "grid", "مهامك ومتابعاتك وما يدور في المنصة الآن", "all"],
   ["positive.html", "السلوك الإيجابي", "medal", "منح النقاط والأوسمة وسجل التعزيز والأرصدة والإنجازات", "pos"],
@@ -292,7 +294,7 @@ HUBS["counselor.html"] = [["cases", "الحالات الإجرائية", "help",
 // الحالات الصحية: البوابة لكل منسوب، والرصد للموجه الطلابي (ومدير النواة)
 HUBS["health.html"] = [["hportal", "بوابة الحالات الصحية", "heart", "اطلاع على الحالات الصحية بالبحث باسم المتعلم أو بالمرض، للعناية والمتابعة"], ["hrecord", "رصد الحالات الصحية", "plus", "حدّد المرحلة والفصل ثم سجّل الحالة الصحية لكل متعلم وأرفق التقرير", "health"]];
 // الجلسات الإرشادية: صفحاتها الفرعية في الشريط الموحد
-HUBS["sessions.html"] = [["cslist", "الجلسات", "users", "جلسات الإرشاد الفردية والجماعية"], ["cscases", "دراسات الحالة", "list", "دراسات الحالة السرية وخطط التدخل"], ["csviews", "سجل المشاهدة", "clock", "من شاهد أي جلسة ومتى"]];
+HUBS["sessions.html"] = [["cslist", "الجلسات", "users", "جلسات الإرشاد الفردية والجماعية"], ["csfollow", "متابعة الحالات", "refresh", "سلسلة جلسات كل طالب ومواعيد المتابعة"], ["cscases", "دراسات الحالة", "list", "دراسات الحالة السرية وخطط التدخل"], ["csviews", "سجل المشاهدة", "clock", "من شاهد أي جلسة ومتى"]];
 // مهام الوكيل معلّماً: السلوك الإيجابي والسلبي في صفحة واحدة، حتى لا تختلط بتبويبات الوكيل
 HUBS["teach.html"] = [...HUBS["positive.html"].map((t) => t[0] === "reinforce" ? ["reinforce", "منح النقاط والأوسمة", "plus", t[3], t[4]] : t),
   ...HUBS["negative.html"].map((t) => t[0] === "behavior" ? ["behavior", "تسجيل سلوك سلبي", "flag", t[3], t[4]] : t)];
@@ -359,7 +361,7 @@ async function boot(page, render, o = {}) {
   shell.innerHTML =
     `<header class="dash"><div class="wrap top">${brandHTML("dashboard.html")}<div class="idl"><a class="sitelink" href="index.html">الموقع الإلكتروني</a><span class="vdiv"></span>${coreBlock()}${headMoe}</div></div>
      <div class="strip" aria-hidden="true"></div>
-     <div class="dnav"><div class="wrap dn"><button type="button" class="dmb" id="dmb" aria-expanded="false" aria-controls="dnavIn">${ico("menu")}<span class="dmb-t">القائمة</span><svg class="dmb-ch" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><div class="dnav-in" id="dnavIn">${items.map(([h, n, e, t]) => `<a href="${h}" title="${esc(t)}" class="${h === (o.nav || page) ? "on" : ""}" ${h === (o.nav || page) ? 'aria-current="page"' : ""}>${ico(e)}${n}</a>`).join("")}</div>
+     <div class="dnav"><div class="wrap dn"><button type="button" class="dmb" id="dmb" aria-expanded="false" aria-controls="dnavIn">${ico("menu")}<span class="dmb-t">القائمة</span><svg class="dmb-ch" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><div class="dnav-in" id="dnavIn">${items.map(([h, n, e, t]) => `<a href="${h}" title="${esc(t)}" class="${h === (o.nav || page) ? "on" : ""}" ${h === (o.nav || page) ? 'aria-current="page"' : ""}>${ico(e)}${NAV_SHORT[h] || n}</a>`).join("")}</div>
      <div class="dwho">${ubBarHTML(who.name, "dashboard.html")}</div></div></div></header>
      <div class="pagebar"><div class="wrap pb"><div class="pb-t"><small>${esc(ctx.role)}</small><h1>${ico(cur[2])}${esc(cur[1])}</h1></div><p class="pb-d">${esc(cur[3])}</p>
      <div class="pb-u"><span id="pbTime"></span><button class="btn sec sm" id="pbRefresh" type="button">${ico("refresh")}تحديث</button></div></div></div>
@@ -403,12 +405,17 @@ async function boot(page, render, o = {}) {
       links.forEach((a) => { const on = a.dataset.tab === hub.tab; a.classList.toggle("on", on); on ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"); if (on) { const sn = a.parentElement; sn.scrollLeft += a.getBoundingClientRect().left - sn.getBoundingClientRect().left - (sn.clientWidth - a.offsetWidth) / 2; } });
       $$("[data-dmtab]").forEach((a) => { const on = a.dataset.dmtab === hub.tab; a.classList.toggle("on", on); on ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"); });
       $(".pb-d").textContent = t[3]; document.title = t[1] + " – " + cur[1] + " – قيمي"; };
-    hub.go = async (fn) => { hub.busy = true; main.innerHTML = ""; mark(); annSync(); wcSync(); await draw(fn); hub.busy = false; };
+    hub.go = async (fn) => { hub.busy = true; main.innerHTML = ""; mark(); annSync(); wcSync(); await draw(fn); if (hub.page === "dashboard.html" && hub.tab === "overview" && (ctx.isCounselor || ctx.canCs) && window.csDesk) await csDesk(main); hub.busy = false; };
     links.forEach((a) => (a.onclick = (e) => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); if (hub.busy || a.dataset.tab === hub.tab) return;
       hub.tab = a.dataset.tab; history.pushState(null, "", hub.page + "?tab=" + hub.tab); hub.run(); }));
     addEventListener("popstate", () => location.reload());
     await hub.go(render);
-  } else await draw(render);
+  } else {
+    // صفحات الجلسة ودراسة الحالة وتقاريرهما: يبقى شريط الصفحات الفرعية أعلاها
+    if (page === "sessions.html") { const on = /^case/.test(location.pathname.split("/").pop()) ? "cscases" : "cslist";
+      $(".pagebar").insertAdjacentHTML("beforeend", `<div class="wrap no-print"><div class="subnav" role="navigation" aria-label="الصفحات الفرعية">${HUBS[page].map(([k, n, i]) => `<a href="${page}?tab=${k}" class="${k === on ? "on" : ""}">${ico(i)}${n}</a>`).join("")}</div></div>`); }
+    await draw(render);
+  }
   // فتح واقعة مباشرة من رابط إشعار (?i=)
   const q = new URLSearchParams(location.search).get("i"); if (q && !/^(positive|support)\.html$/.test(page)) openIncident(q);
 }

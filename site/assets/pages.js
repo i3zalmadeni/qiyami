@@ -974,6 +974,9 @@ function csPage(m, F, topics, kind0, ex) {
     $$("[data-rm]", el).forEach((b) => (b.onclick = () => { sel.delete(b.dataset.rm); drawSel(); if (mode === "class") drawRoster(); })); drawSig(); };
   const add = (s) => { if (kind === "individual") sel.clear(); sel.set(s.id, { id: s.id, name: s.name, grade: s.grade, section: s.section }); drawSel(); };
   let mode = "name", grade = "", section = "", rows = [], pick = new Set();
+  // «تسجيل جلسة متابعة»: يُختار الطالب تلقائياً من الرابط
+  const preId = !ex && new URLSearchParams(location.search).get("student");
+  if (preId) rpc("qm_cs_list", {}).then((L) => { const s = L.flatMap((x) => x.students || []).find((x) => x.id === preId); if (s) add(s); }).catch(() => {});
   const drawRoster = () => { const r = $("#csr", el); if (!r) return;
     if (!section) { r.innerHTML = '<p class="sub">اختر الصف ثم الفصل.</p>'; return; }
     const avail = rows.filter((s) => !sel.has(s.id)), n = [...pick].filter((id) => avail.some((s) => s.id === id)).length;
@@ -1204,4 +1207,57 @@ PAGES.caseReport = () => boot("sessions.html", async (m, c) => {
       <footer class="cs-rf">وثيقة سرية: للموجه الطلابي ومن له صلاحية الاطلاع فقط، ولا يجوز تداولها.<br><b id="cpb"></b></footer></article>`;
   const stamp = () => { $("#cpb").textContent = `تمت الطباعة بواسطة الأستاذ ${c.who.name} · ${fmtT(new Date())}`; };
   stamp(); window.onbeforeprint = stamp; $("#pr").onclick = () => window.print();
+}, { role: "cs" });
+
+// ===== متابعة الحالات الإرشادية: إحصائيات «مكتبي» ومواعيد المتابعة وسلسلة الجلسات لكل طالب =====
+const CS_NTH = ["الأولى", "الثانية", "الثالثة", "الرابعة", "الخامسة", "السادسة", "السابعة", "الثامنة", "التاسعة", "العاشرة"];
+const csNth = (i) => "الجلسة " + (CS_NTH[i] || "رقم " + (i + 1));
+const CASE_AFTER = { "بعد أسبوع": 7, "بعد أسبوعين": 14, "بعد شهر": 30 };
+const csAddDays = (iso, n) => { const d = new Date(iso + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+const csDays = (iso) => Math.round((Date.parse(iso) - Date.parse(todayISO())) / 86400000);
+const csWhen = (iso) => { const n = csDays(iso); return n < 0 ? tbadge("متأخرة " + -n + " يوماً", "bad") : n === 0 ? tbadge("اليوم", "warn") : tbadge("بعد " + n + " يوماً", n <= 7 ? "warn" : ""); };
+
+async function csData() {
+  const [L, C] = await Promise.all([rpc("qm_cs_list", {}), rpc("qm_case_list", {})]);
+  const by = new Map();
+  [...L].reverse().forEach((s) => (s.students || []).forEach((st) => { if (!by.has(st.id)) by.set(st.id, { st, list: [] }); by.get(st.id).list.push(s); }));
+  const students = [...by.values()].map((x) => { const last = x.list[x.list.length - 1]; return { ...x, last, due: last.outcome === "follow" ? last.follow_up_date : null }; })
+    .sort((a, b) => (a.due || "9999").localeCompare(b.due || "9999") || b.last.session_date.localeCompare(a.last.session_date));
+  // موعد مراجعة دراسة الحالة يُحسب من تاريخ فتحها («بعد شهر» = 30 يوماً)
+  const open = C.filter((x) => x.status !== "closed");
+  const cases = (await Promise.all(open.map(async (x) => { try { const d = await rpc("qm_case_get", { p_id: x.id }), v = d.details?.follow?.v; return v ? { ...x, when: v, due: CASE_AFTER[v] ? csAddDays(x.case_date, CASE_AFTER[v]) : null } : null; } catch (e) { return null; } }))).filter(Boolean);
+  return { L, C, open, students, cases };
+}
+
+// بطاقة الإرشاد في «مكتبي»
+async function csDesk(main) {
+  const box = document.createElement("section"); box.className = "cs-desk"; main.appendChild(box);
+  try {
+    const d = await csData();
+    const due = [...d.students.filter((x) => x.due).map((x) => ({ due: x.due, name: x.st.name, what: "جلسة متابعة · بعد " + csNth(x.list.length - 1), href: "sessions.html?tab=csfollow&s=" + x.st.id })),
+      ...d.cases.filter((x) => x.due).map((x) => ({ due: x.due, name: x.name, what: "مراجعة دراسة الحالة رقم " + x.no + " (" + x.when + ")", href: "case-report.html?id=" + x.id }))].sort((a, b) => a.due.localeCompare(b.due));
+    const late = due.filter((x) => csDays(x.due) <= 0).length;
+    const kpi = (n, t, href, cls) => `<a class="cs-kpi ${cls}" href="${href}"><b>${n}</b><span>${t}</span></a>`;
+    box.innerHTML = `<h3 class="sec">الإرشاد الطلابي</h3><div class="cs-kpis">${kpi(d.L.length, "الجلسات الإرشادية", "sessions.html", "k1")}${kpi(d.students.length, "طلاب في المتابعة الإرشادية", "sessions.html?tab=csfollow", "k2")}${kpi(d.open.length, "دراسات حالة مفتوحة", "sessions.html?tab=cscases", "k3")}${kpi(late, "مواعيد حلّت أو تأخرت", "sessions.html?tab=csfollow", "k4")}</div>
+      <div class="card"><b>مواعيد المتابعة</b>${due.length ? due.slice(0, 8).map((x) => `<a class="item cs-it cs-due" href="${x.href}"><div class="row2"><div><b>${esc(shortName(x.name))}</b><br><small>${esc(x.what)} · ${esc(fmtDay(x.due))}</small></div>${csWhen(x.due)}</div></a>`).join("") : '<p class="sub">لا مواعيد متابعة محددة.</p>'}</div>`;
+  } catch (e) { box.innerHTML = `<p class="err">تعذر تحميل متابعة الإرشاد: ${esc(mapErr(e))}</p>`; }
+}
+
+PAGES.csfollow = () => boot("sessions.html", async (m, c) => {
+  const d = await csData(), want = new URLSearchParams(location.search).get("s");
+  if (!d.students.length) { m.innerHTML = empty("users", "لا حالات للمتابعة بعد", "تظهر هنا سلسلة جلسات كل طالب بعد تسجيل أول جلسة."); return; }
+  m.innerHTML = `<p class="sub">اضغط اسم الطالب لعرض ما تم في كل جلسة بالترتيب. تُسجَّل المشاهدة في سجل المشاهدة.</p>${d.students.map((x) => `<details class="cs-flw" data-s="${x.st.id}"><summary><div><b>${esc(x.st.name)}</b><br><small>${klass(x.st)} · عدد الجلسات: ${x.list.length} · آخرها ${esc(fmtDay(x.last.session_date))}</small></div>${x.due ? csWhen(x.due) : tbadge(CS_OUT[x.last.outcome][0], CS_OUT[x.last.outcome][1])}</summary><div class="cs-tl"></div></details>`).join("")}`;
+  $$(".cs-flw", m).forEach((el) => (el.ontoggle = async () => {
+    if (!el.open || el.dataset.done) return; el.dataset.done = 1;
+    const x = d.students.find((y) => y.st.id === el.dataset.s), tl = $(".cs-tl", el); tl.innerHTML = '<p class="sub">جارٍ التحميل…</p>';
+    try {
+      const S = await Promise.all(x.list.map((s) => rpc("qm_cs_get", { p_id: s.id })));
+      const row = (k, v) => (v ? `<p><small>${k}</small>${esc(v)}</p>` : "");
+      tl.innerHTML = S.map((s, i) => `<article class="cs-step c${i % 4}"><h4><i>${i + 1}</i>${csNth(i)} <small>${esc(fmtDay(s.session_date))}${s.kind === "group" ? " · جماعية" : ""}</small></h4>
+        ${row("محور الجلسة", s.topic)}${row("ما دار فيها", [s.summary, ...CS_PTS.filter(([k]) => s.details?.pts?.[k]?.v).map(([k, t]) => t + ": " + s.details.pts[k].v)].filter(Boolean).join(" · "))}
+        ${row("الإجراءات", (s.actions || []).map((a) => CS_ACT.find((y) => y[0] === a)?.[1] || a).join("، "))}${row("التوصيات", s.recommendations)}${row("النتيجة", CS_OUT[s.outcome][0])}${row("موعد المتابعة", s.follow_up_date ? fmtDay(s.follow_up_date) : "")}
+        <a class="btn sm sec" href="session-report.html?id=${s.id}">التقرير</a></article>`).join("") + (c.canCs ? `<a class="btn" href="session.html?k=individual&student=${x.st.id}">${ico("plus")}تسجيل ${csNth(x.list.length)}</a>` : "");
+    } catch (e) { delete el.dataset.done; tl.innerHTML = `<p class="err">${esc(mapErr(e))}</p>`; }
+  }));
+  const w = want && $$(".cs-flw", m).find((el) => el.dataset.s === want); if (w) { w.open = true; w.scrollIntoView({ block: "start" }); }
 }, { role: "cs" });
