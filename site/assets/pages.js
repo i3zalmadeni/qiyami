@@ -781,58 +781,23 @@ PAGES.negative = () => openHub("negative.html");
 const H_SEV = { mild: ["خفيفة", "ok"], moderate: ["متوسطة", "warn"], severe: ["تحتاج عناية خاصة", "bad"] };
 const hChip = (r) => `<span class="hl-chip s-${esc(r.severity)}">${esc(r.condition)}</span>`;
 
-// نموذج رصد حالة أو تعديلها: المرض، الدرجة، إرشادات التعامل، ملاحظات خاصة، وتقارير مرفقة
-function healthForm(stu, rec, conds, c, done) {
-  let sev = rec?.severity || "mild", att = [...(rec?.attachments || [])];
-  const md = modal(`<div class="row2"><div><h3 style="margin:0">${rec ? "تعديل حالة صحية" : "رصد حالة صحية"}</h3><p class="sub">${esc(stu.name)} · ${klass(stu)}</p></div><button class="btn sm sec" data-x type="button">إغلاق</button></div>
-    <label for="hc">المرض أو الحالة</label><select id="hc"><option value="">اختر المرض…</option>${conds.map((x) => `<option value="${x.id}">${esc(x.name_ar)}</option>`).join("")}<option value="other">أخرى (أكتب الاسم)</option></select>
-    <div id="ho" hidden><label for="hn">اسم الحالة</label><input id="hn" maxlength="80"><label class="hl-chk"><input type="checkbox" id="ha">أضفها إلى قائمة الأمراض لاستخدامها لاحقاً</label></div>
-    <label>درجة الحالة</label><div class="gr-chips" id="hs">${Object.entries(H_SEV).map(([k, v]) => `<button type="button" data-v="${k}" aria-pressed="${k === sev}">${v[0]}</button>`).join("")}</div>
-    <label for="hcare">إرشادات التعامل مع الحالة <small>(تظهر لكل المنسوبين)</small></label><textarea id="hcare" maxlength="1000" rows="3" placeholder="مثال: يُسمح له بشرب الماء وتناول وجبة خفيفة عند الحاجة، ويُبلَّغ الموجه فوراً عند ظهور أعراض."></textarea>
-    <label for="hpv">ملاحظات خاصة <small>(للموجه الطلابي ومدير النواة فقط)</small></label><textarea id="hpv" maxlength="2000" rows="3"></textarea>
-    <label>التقارير والمرفقات <small>(حتى 5 ملفات: صورة أو PDF، وحجم الملف حتى 5 ميجابايت)</small></label><div id="hat" class="hl-att"></div><input id="hf" type="file" multiple accept="image/png,image/jpeg,image/webp,application/pdf">
-    <p class="err" id="he" role="alert"></p><div class="acts mt"><button class="btn" id="hok" type="button">${rec ? "حفظ التعديل" : "حفظ الحالة"}</button><button class="btn sec" id="hno" type="button">رجوع</button></div>`, true);
-  const el = md.el, $e = (s) => $(s, el);
-  if (rec) { $e("#hc").value = rec.condition_id || "other"; $e("#hn").value = rec.other_name || ""; $e("#hcare").value = rec.care || ""; $e("#hpv").value = rec.private_note || ""; }
-  const syncOther = () => { $e("#ho").hidden = $e("#hc").value !== "other"; }; $e("#hc").onchange = syncOther; syncOther();
-  $$("#hs button", el).forEach((b) => (b.onclick = () => { sev = b.dataset.v; $$("#hs button", el).forEach((x) => x.setAttribute("aria-pressed", x === b)); }));
-  const drawAtt = () => { $e("#hat").innerHTML = att.length ? att.map((p, i) => `<span class="hl-af"><button type="button" class="btn sm sec" data-o="${i}">${ico("list")}مرفق ${i + 1}</button><button type="button" class="hl-rm" data-r="${i}" aria-label="إزالة المرفق ${i + 1}">${ico("x")}</button></span>`).join("") : '<small class="sub">لا مرفقات.</small>';
-    $$("[data-o]", el).forEach((b) => (b.onclick = () => openAttachment(att[+b.dataset.o]))); $$("[data-r]", el).forEach((b) => (b.onclick = () => { att.splice(+b.dataset.r, 1); drawAtt(); })); };
-  drawAtt(); $e("#hno").onclick = md.close; $e("[data-x]").onclick = md.close;
-  $e("#hok").onclick = async () => { const er = $e("#he"), btn = $e("#hok"); er.textContent = "";
-    const cv = $e("#hc").value, other = $e("#hn").value.trim();
-    if (!cv) { er.textContent = "اختر المرض أو الحالة."; return; }
-    if (cv === "other" && !other) { er.textContent = "اكتب اسم الحالة."; $e("#hn").focus(); return; }
-    const files = [...$e("#hf").files]; if (att.length + files.length > 5) { er.textContent = "الحد الأقصى 5 مرفقات للحالة الواحدة."; return; }
-    btn.disabled = true;
-    try {
-      const paths = [...att]; for (const f of files) paths.push(await uploadFile(f, c.uid));
-      let cond = cv === "other" ? null : cv;
-      if (cv === "other" && $e("#ha").checked) cond = await rpc("qm_health_add_condition", { p_name: other });
-      await rpc("qm_health_save", { p_record: rec?.id || null, p_student: stu.id, p_condition: cond, p_other: cond ? null : other, p_severity: sev, p_care: $e("#hcare").value, p_private: $e("#hpv").value, p_attachments: paths });
-      md.close(); toast(rec ? "حُفظ التعديل" : "رُصدت الحالة"); done && done();
-    } catch (e) { er.textContent = mapErr(e); btn.disabled = false; } };
-}
-
 // تفاصيل متعلم: الحالات الفعّالة وإرشادات التعامل للجميع، وللموجه الملاحظات والمرفقات والتعديل
 async function healthDetail(id, c, onChange) {
   const md = modal('<p class="sub">جارٍ التحميل…</p>', true);
   const load = async () => { try {
-    const d = await rpc("qm_health_detail", { p_student: id }), mg = d.can_manage, s = d.student, conds = mg ? await rpc("qm_health_conditions_list") : [];
+    const d = await rpc("qm_health_detail", { p_student: id }), mg = d.can_manage, s = d.student;
     const card = (r) => `<div class="item${r.status === "resolved" ? " hl-off" : ""}"><div class="row2"><div><b>${esc(r.condition)}</b> ${tbadge(H_SEV[r.severity][0], H_SEV[r.severity][1])}${r.status === "resolved" ? " " + tbadge("منتهية", "mute") : ""}</div><small>آخر تحديث: ${esc(fmtDay(r.updated_at))}</small></div>
         <p>${r.care ? esc(r.care) : '<span class="sub">لا إرشادات مسجلة.</span>'}</p>
         ${mg && r.private_note ? `<p class="hl-priv"><b>ملاحظة خاصة:</b> ${esc(r.private_note)}</p>` : ""}
-        ${mg && r.attachments.length ? `<div class="acts">${r.attachments.map((p, i) => `<button class="btn sm sec" type="button" data-at="${esc(p)}">${ico("list")}التقرير ${i + 1}</button>`).join("")}</div>` : ""}
-        ${mg ? `<div class="row2 mt"><small>${r.recorded_by ? "رصدها: " + esc(r.recorded_by) : ""}</small><div class="acts"><button class="btn sm sec" type="button" data-e="${r.id}">تعديل</button><button class="btn sm sec" type="button" data-s="${r.id}" data-to="${r.status === "resolved" ? "active" : "resolved"}">${r.status === "resolved" ? "إعادة التفعيل" : "إنهاء المتابعة"}</button></div></div>` : ""}</div>`;
+        ${mg && r.attachments.length ? `<div class="acts">${r.attachments.map((p, i) => `<button class="btn sm sec" type="button" data-at="${esc(p)}">${ico("list")}التقرير ${i + 1}</button>`).join("")}${r.report_date ? `<small>تاريخ التقرير: ${esc(fmtDay(r.report_date))}</small>` : ""}</div>` : ""}
+        ${mg ? `<div class="row2 mt"><small>${r.recorded_by ? "رصدها: " + esc(r.recorded_by) : ""}</small><div class="acts"><button class="btn sm sec" type="button" data-s="${r.id}" data-to="${r.status === "resolved" ? "active" : "resolved"}">${r.status === "resolved" ? "إعادة التفعيل" : "إنهاء المتابعة"}</button></div></div>` : ""}</div>`;
     md.el.innerHTML = `<div class="row2"><div><h3 style="margin:0">${esc(s.name)}</h3><p class="sub">${klass(s)}</p></div><button class="btn sm sec" data-x type="button">إغلاق</button></div>
       ${d.records.length ? d.records.map(card).join("") : empty("heart", "لا حالات صحية مرصودة", "لم تُرصد أي حالة صحية لهذا المتعلم.")}
-      ${mg ? `<div class="acts mt"><button class="btn" type="button" id="hadd">${ico("plus")}رصد حالة جديدة</button></div>` : '<p class="sub mt">بيانات سرية للعناية والمتابعة فقط، فلا تُشارَك مع غير المعنيين ولا تُذكر أمام الطلاب.</p>'}`;
+      ${mg ? '<p class="sub mt">يُعدَّل الرصد من جدول «رصد الحالات الصحية».</p>' : '<p class="sub mt">بيانات سرية للعناية والمتابعة فقط، فلا تُشارَك مع غير المعنيين ولا تُذكر أمام الطلاب.</p>'}`;
     $("[data-x]", md.el).onclick = md.close;
     $$("[data-at]", md.el).forEach((b) => (b.onclick = () => openAttachment(b.dataset.at)));
     const again = () => { load(); onChange && onChange(); };
-    $$("[data-e]", md.el).forEach((b) => (b.onclick = () => healthForm(s, d.records.find((x) => x.id === b.dataset.e), conds, c, again)));
     $$("[data-s]", md.el).forEach((b) => (b.onclick = async () => { try { await rpc("qm_health_set_status", { p_record: b.dataset.s, p_status: b.dataset.to }); toast(b.dataset.to === "resolved" ? "أُنهيت المتابعة" : "أُعيد تفعيل الحالة"); again(); } catch (e) { toast(mapErr(e), true); } }));
-    const add = $("#hadd", md.el); if (add) add.onclick = () => healthForm(s, null, conds, c, again);
   } catch (e) { md.el.innerHTML = `<p class="err">${esc(mapErr(e))}</p><div class="acts mt"><button class="btn sec" data-x type="button">إغلاق</button></div>`; $("[data-x]", md.el).onclick = md.close; } };
   await load();
 }
@@ -863,32 +828,62 @@ PAGES.hportal = () => boot("health.html", async (m, c) => {
   await load();
 });
 
-// رصد الحالات الصحية: المرحلة ثم الصف ثم الفصل ثم قائمة المتعلمين، وبجوار كل اسم زر الرصد (كطريقة التحضير)
+// رصد الحالات الصحية بجدول: الاسم والصف والمرض (من قائمة مسجلة) والدرجة والمرفق وتاريخ التقرير
 PAGES.hrecord = () => boot("health.html", async (m, c) => {
-  const [F, conds] = await Promise.all([rpc("qm_pub_filters"), rpc("qm_health_conditions_list")]), st = { grade: "", section: "", rows: [], only: false };
+  const [F, cl] = await Promise.all([rpc("qm_pub_filters"), rpc("qm_health_conditions_list")]), st = { grade: "", section: "", lines: [], only: false, conds: cl };
   m.innerHTML = `<div class="card gr-steps"><div class="gr-step"><span>المرحلة</span><div class="gr-chips"><button type="button" aria-pressed="true">المتوسطة</button></div></div>
       <div class="gr-step"><span>الصف</span><div class="gr-chips" id="gG">${F.grades.map((g) => `<button type="button" data-g="${esc(g.code)}" aria-pressed="false">${esc(g.name)}</button>`).join("")}</div></div>
       <div class="gr-step" id="gSw" hidden><span>الفصل</span><div class="gr-chips" id="gS"></div></div>
-      <div class="acts"><button class="btn sec" id="one" type="button">${ico("search")}رصد لمتعلم بالبحث عن اسمه</button></div></div>
-    <div id="ro" class="mt">${empty("users", "اختر الصف ثم الفصل", "تظهر أسماء متعلمي الفصل، وبجوار كل اسم زر رصد الحالة الصحية.")}</div>`;
-  const stu = (s) => ({ id: s.id, name: s.name, grade: s.grade, section: s.section });
+      <div class="acts"><button class="btn sec" id="hnc" type="button">${ico("plus")}إضافة مرض إلى القائمة</button></div></div>
+    <div id="ro" class="mt">${empty("users", "اختر الصف ثم الفصل", "يظهر جدول متعلمي الفصل لتحديد المرض والدرجة وإرفاق التقرير.")}</div>`;
+  let uid = 0;
+  const mk = (s, r) => ({ k: ++uid, sid: s.id, name: s.name, grade: s.grade, section: s.section, id: r?.id || null, cond: r?.condition_id || "", sev: r?.severity || "mild", att: [...(r?.attachments || [])], date: r?.report_date || "", file: null, dirty: false });
+  const build = (rows) => { st.lines = rows.flatMap((s) => (s.records.length ? s.records : [null]).map((r) => mk(s, r))); };
+  const line = (k) => st.lines.find((x) => x.k === +k);
   const drawRoster = () => { const ro = $("#ro");
-    if (!st.section) { ro.innerHTML = empty("users", st.grade ? "اختر الفصل" : "اختر الصف ثم الفصل", "تظهر أسماء متعلمي الفصل، وبجوار كل اسم زر رصد الحالة الصحية."); return; }
-    if (!st.rows.length) { ro.innerHTML = empty("users", "لا متعلمين في هذا الفصل"); return; }
-    const n = st.rows.filter((s) => s.records.length).length, list = st.only ? st.rows.filter((s) => s.records.length) : st.rows;
-    ro.innerHTML = `<div class="card gr-list"><div class="gr-bar"><label><input type="checkbox" id="hon" ${st.only ? "checked" : ""}>من لديهم حالات فقط</label><span class="sub" style="margin:0">${n} من ${st.rows.length} متعلماً لديهم حالات مرصودة</span></div>
-      ${list.length ? list.map((s) => `<div class="hl-row" data-id="${s.id}"><div class="nm"><b>${esc(s.name)}</b><div class="hl-chips">${s.records.length ? s.records.map(hChip).join("") : '<small class="sub">لا حالات مرصودة</small>'}</div></div>
-        <div class="gr-acts">${s.records.length ? `<button class="btn sm sec" type="button" data-v>عرض</button>` : ""}<button class="gr-ib" type="button" data-a title="رصد حالة صحية" aria-label="رصد حالة صحية لـ ${esc(s.name)}">${ico("plus")}</button></div></div>`).join("") : '<p class="sub" style="padding:14px 16px">لا متعلمين بحالات مرصودة في هذا الفصل.</p>'}</div>`;
+    if (!st.section) { ro.innerHTML = empty("users", st.grade ? "اختر الفصل" : "اختر الصف ثم الفصل", "يظهر جدول متعلمي الفصل لتحديد المرض والدرجة وإرفاق التقرير."); return; }
+    if (!st.lines.length) { ro.innerHTML = empty("users", "لا متعلمين في هذا الفصل"); return; }
+    const withRec = new Set(st.lines.filter((x) => x.id).map((x) => x.sid)), all = new Set(st.lines.map((x) => x.sid));
+    const list = st.only ? st.lines.filter((x) => x.id || x.dirty) : st.lines, first = new Set(), nd = st.lines.filter((x) => x.dirty && x.cond).length;
+    ro.innerHTML = `<div class="card gr-list"><div class="gr-bar"><label><input type="checkbox" id="hon" ${st.only ? "checked" : ""}>من لديهم حالات فقط</label><span class="sub" style="margin:0">${withRec.size} من ${all.size} متعلماً لديهم حالات مرصودة</span><span class="sp"></span><button class="btn sm" id="hsv" type="button" ${nd ? "" : "disabled"}>${ico("check")}حفظ التغييرات${nd ? " (" + nd + ")" : ""}</button></div>
+      <div class="hl-wrap"><table class="hl-tb"><thead><tr><th>الاسم</th><th>الصف</th><th>المرض</th><th>الدرجة</th><th>المرفق</th><th>تاريخ التقرير</th><th></th></tr></thead><tbody>
+      ${list.map((x) => { const f = !first.has(x.sid); first.add(x.sid); const has = x.att.length || x.file;
+        return `<tr data-k="${x.k}" class="${x.dirty ? "dirty" : ""}"><td class="nm">${f ? `<b>${esc(x.name)}</b>` : '<span class="sub">«</span>'}</td><td>${f ? klass(x) : ""}</td>
+        <td><select data-f="cond" aria-label="المرض"><option value="">اختر المرض</option>${st.conds.map((cd) => `<option value="${cd.id}" ${cd.id === x.cond ? "selected" : ""}>${esc(cd.name_ar)}</option>`).join("")}</select></td>
+        <td><select data-f="sev" aria-label="الدرجة">${Object.entries(H_SEV).map(([k, v]) => `<option value="${k}" ${k === x.sev ? "selected" : ""}>${v[0]}</option>`).join("")}</select></td>
+        <td class="at"><label class="btn sm sec hl-up">${ico("up")}<span>${x.file ? esc(x.file.name.slice(0, 14)) : x.att.length ? "استبدال" : "إرفاق"}</span><input type="file" data-f="file" accept="image/png,image/jpeg,image/webp,application/pdf" hidden></label>${x.att.length && !x.file ? `<button class="btn sm sec" type="button" data-o title="فتح التقرير">${ico("list")}</button>` : ""}</td>
+        <td><input type="date" data-f="date" value="${esc(x.date)}" max="${todayISO()}" ${has ? "" : "hidden"} aria-label="تاريخ التقرير"></td>
+        <td class="ac">${f ? `<button class="gr-ib" type="button" data-add title="حالة أخرى لهذا المتعلم" aria-label="إضافة حالة أخرى">${ico("plus")}</button>` : ""}${x.id ? `<button class="gr-ib" type="button" data-end title="إنهاء المتابعة" aria-label="إنهاء المتابعة">${ico("x")}</button>` : ""}</td></tr>`; }).join("")}
+      </tbody></table></div><p class="err" id="hse" role="alert" style="padding:0 16px"></p></div>`;
     $("#hon").onchange = (e) => { st.only = e.target.checked; drawRoster(); };
-    $$(".hl-row", ro).forEach((row) => { const s = st.rows.find((x) => x.id === row.dataset.id);
-      $(".nm", row).onclick = () => healthDetail(s.id, c, loadRoster); const v = $("[data-v]", row); if (v) v.onclick = () => healthDetail(s.id, c, loadRoster);
-      $("[data-a]", row).onclick = () => healthForm(stu(s), null, conds, c, loadRoster); }); };
-  const loadRoster = async () => { if (!st.section) return drawRoster(); try { st.rows = await rpc("qm_health_section", { p_section: st.section }); drawRoster(); } catch (e) { $("#ro").innerHTML = `<p class="err">${esc(mapErr(e))}</p>`; } };
+    $("#hsv").onclick = save;
+    $$("tbody tr", ro).forEach((tr) => { const x = line(tr.dataset.k);
+      const mark = () => { if (!x.dirty) { x.dirty = true; tr.classList.add("dirty"); const n = st.lines.filter((y) => y.dirty && y.cond).length, b = $("#hsv"); b.disabled = !n; b.lastChild.textContent = "حفظ التغييرات" + (n ? " (" + n + ")" : ""); } else { const n = st.lines.filter((y) => y.dirty && y.cond).length, b = $("#hsv"); b.disabled = !n; b.lastChild.textContent = "حفظ التغييرات" + (n ? " (" + n + ")" : ""); } };
+      $("[data-f=cond]", tr).onchange = (e) => { x.cond = e.target.value; mark(); };
+      $("[data-f=sev]", tr).onchange = (e) => { x.sev = e.target.value; mark(); };
+      $("[data-f=date]", tr).onchange = (e) => { x.date = e.target.value; mark(); };
+      $("[data-f=file]", tr).onchange = (e) => { x.file = e.target.files[0] || null; mark(); $("span", tr.querySelector(".hl-up")).textContent = x.file ? x.file.name.slice(0, 14) : (x.att.length ? "استبدال" : "إرفاق"); $("[data-f=date]", tr).hidden = !(x.att.length || x.file); };
+      const o = $("[data-o]", tr); if (o) o.onclick = () => openAttachment(x.att[0]);
+      const ad = $("[data-add]", tr); if (ad) ad.onclick = () => { const i = st.lines.lastIndexOf([...st.lines].reverse().find((y) => y.sid === x.sid)); st.lines.splice(i + 1, 0, mk(x, null)); drawRoster(); };
+      const en = $("[data-end]", tr); if (en) en.onclick = async () => { if (en.dataset.sure !== "1") { en.dataset.sure = "1"; en.classList.add("sure"); en.title = "اضغط مرة أخرى للتأكيد"; setTimeout(() => { en.dataset.sure = ""; en.classList.remove("sure"); }, 3500); return; }
+        try { await rpc("qm_health_set_status", { p_record: x.id, p_status: "resolved" }); toast("أُنهيت المتابعة"); loadRoster(); } catch (e) { toast(mapErr(e), true); } }; }); };
+  const save = async () => { const er = $("#hse"), btn = $("#hsv"); er.textContent = "";
+    const todo = st.lines.filter((x) => x.dirty); const bad = todo.find((x) => !x.cond && x.id);
+    if (bad) { er.textContent = "اختر المرض للسطر الذي تعدّله، أو أنهِ متابعته بزر ×."; return; }
+    const rows = todo.filter((x) => x.cond); const need = rows.find((x) => (x.att.length || x.file) && !x.date);
+    if (need) { er.textContent = "اكتب تاريخ التقرير لـ " + shortName(need.name) + "."; return; }
+    btn.disabled = true; let ok = 0;
+    try { for (const x of rows) { const paths = x.file ? [await uploadFile(x.file, c.uid)] : x.att;
+        await rpc("qm_health_save_row", { p_record: x.id, p_student: x.sid, p_condition: x.cond, p_severity: x.sev, p_attachments: paths, p_report_date: paths.length ? x.date : null }); ok++; }
+      toast(ok === 1 ? "حُفظت حالة واحدة" : "حُفظت " + ok + " حالات"); await loadRoster();
+    } catch (e) { er.textContent = mapErr(e) + (ok ? " (حُفظ منها " + ok + ")" : ""); btn.disabled = false; if (ok) loadRoster().then(() => ($("#hse").textContent = mapErr(e))); } };
+  const loadRoster = async () => { if (!st.section) return drawRoster(); try { build(await rpc("qm_health_section", { p_section: st.section })); drawRoster(); } catch (e) { $("#ro").innerHTML = `<p class="err">${esc(mapErr(e))}</p>`; } };
   const drawSecs = () => { const S = F.sections.filter((s) => s.grade === st.grade); $("#gSw").hidden = !st.grade;
     $("#gS").innerHTML = S.length ? S.map((s) => `<button type="button" data-s="${s.id}" aria-pressed="${s.id === st.section}">${esc(s.name)}</button>`).join("") : '<span class="sub">لا فصول لهذا الصف.</span>';
-    $$("#gS button").forEach((b) => (b.onclick = () => { st.section = b.dataset.s; $$("#gS button").forEach((x) => x.setAttribute("aria-pressed", x === b)); $("#ro").innerHTML = '<p class="sub">جارٍ التحميل…</p>'; loadRoster(); })); };
-  $$("#gG button").forEach((b) => (b.onclick = () => { st.grade = b.dataset.g; st.section = ""; st.rows = []; $$("#gG button").forEach((x) => x.setAttribute("aria-pressed", x === b)); drawSecs(); drawRoster(); }));
-  $("#one").onclick = () => { const md = modal(`<div class="row2"><h3 style="margin:0">رصد لمتعلم واحد</h3><button class="btn sm sec" data-x type="button">إغلاق</button></div><p class="sub">اكتب جزءاً من اسم المتعلم ثم اختره.</p><div id="opk" style="min-height:230px"></div>`);
-    $("[data-x]", md.el).onclick = md.close; studentPicker($("#opk", md.el), (s) => { md.close(); healthDetail(s.id, c, loadRoster); }); $("input", md.el).focus(); };
+    $$("#gS button").forEach((b) => (b.onclick = () => { if (st.lines.some((x) => x.dirty) && !confirm("لديك تغييرات غير محفوظة. هل تريد تركها؟")) return; st.section = b.dataset.s; $$("#gS button").forEach((x) => x.setAttribute("aria-pressed", x === b)); $("#ro").innerHTML = '<p class="sub">جارٍ التحميل…</p>'; loadRoster(); })); };
+  $$("#gG button").forEach((b) => (b.onclick = () => { if (st.lines.some((x) => x.dirty) && !confirm("لديك تغييرات غير محفوظة. هل تريد تركها؟")) return; st.grade = b.dataset.g; st.section = ""; st.lines = []; $$("#gG button").forEach((x) => x.setAttribute("aria-pressed", x === b)); drawSecs(); drawRoster(); }));
+  $("#hnc").onclick = () => { const md = modal(`<div class="row2"><h3 style="margin:0">إضافة مرض إلى القائمة</h3><button class="btn sm sec" data-x type="button">إغلاق</button></div><label for="hnn">اسم المرض</label><input id="hnn" maxlength="80"><p class="err" id="hne" role="alert"></p><div class="acts mt"><button class="btn" id="hnk" type="button">إضافة</button></div>`);
+    $("[data-x]", md.el).onclick = md.close; $("#hnn", md.el).focus();
+    $("#hnk", md.el).onclick = async () => { try { await rpc("qm_health_add_condition", { p_name: $("#hnn", md.el).value }); st.conds = await rpc("qm_health_conditions_list"); md.close(); toast("أُضيف المرض إلى القائمة"); drawRoster(); } catch (e) { $("#hne", md.el).textContent = mapErr(e); } }; };
 });
 PAGES.health = () => openHub("health.html");

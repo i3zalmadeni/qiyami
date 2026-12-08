@@ -1024,3 +1024,14 @@ main.hubmain,main#main{padding-top:24px;padding-bottom:32px}
 .hl-priv{background:var(--soft);border-inline-start:3px solid var(--gold);padding:8px 12px;border-radius:10px}
 .hl-off{opacity:.7}
 @media (max-width:560px){.hl-bar .two{grid-template-columns:1fr}}
+.hl-wrap{overflow-x:auto}
+.hl-tb{width:100%;border-collapse:collapse;min-width:820px}
+.hl-tb th{text-align:start;font-size:.82rem;color:var(--muted);font-weight:700;padding:9px 10px;border-bottom:1px solid var(--line);background:var(--soft);white-space:nowrap}
+.hl-tb td{padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
+.hl-tb tr:last-child td{border-bottom:0}
+.hl-tb tr.dirty{background:var(--acc2soft)}
+.hl-tb select,.hl-tb input[type=date]{width:100%;min-width:130px}
+.hl-tb .at{white-space:nowrap}
+.hl-tb .ac{white-space:nowrap;text-align:end}
+.hl-up{cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.gr-ib.sure{background:var(--bad);color:#fff;border-color:var(--bad)}
