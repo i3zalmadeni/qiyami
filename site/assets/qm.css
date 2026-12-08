@@ -998,3 +998,29 @@ main.hubmain,main#main{padding-top:24px;padding-bottom:32px}
   html .hb-row[data-m="2"] .hb-rk{background:linear-gradient(135deg,#eef3f6,#b9c6cf);color:#082a36}
   html .hb-row[data-m="3"] .hb-rk{background:linear-gradient(135deg,#f3d9c4,#c98a5b);color:#082a36}
 }
+
+/* ===== الحالات الصحية: رصد الموجه وبوابة الاطلاع ===== */
+.hl-bar{display:grid;gap:10px}
+.hl-bar .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.hl-bar input,.hl-bar select{width:100%}
+.hl-sum{margin:14px 2px 8px}
+.hl-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.hl-chip{display:inline-flex;align-items:center;padding:2px 11px;border-radius:999px;font-size:.82rem;font-weight:700;background:var(--soft);color:var(--ink2);border:1px solid var(--line)}
+.hl-chip.s-moderate{background:var(--acc2soft);color:var(--acc2ink);border-color:var(--gold)}
+.hl-chip.s-severe{background:color-mix(in srgb,var(--bad) 14%,var(--surface));color:var(--bad);border-color:color-mix(in srgb,var(--bad) 45%,var(--line))}
+.hl-it{cursor:pointer}
+.hl-it:hover,.hl-it:focus-visible{border-color:var(--brand)}
+.hl-care{margin:6px 0 0}
+.hl-row{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center;padding:10px 16px;border-bottom:1px solid var(--line)}
+.hl-row:last-child{border-bottom:0}
+.hl-row .nm{min-width:0;cursor:pointer}
+.hl-row .nm b{display:block;font-size:.97rem}
+.hl-row:hover{background:var(--brandsoft)}
+.hl-chk{display:flex;align-items:center;gap:8px;font-weight:500;margin-top:8px}
+.hl-chk input{width:18px;height:18px;accent-color:var(--brand)}
+.hl-att{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}
+.hl-af{display:inline-flex;align-items:center;gap:4px}
+.hl-rm{border:1px solid var(--line);background:var(--surface);color:var(--bad);border-radius:10px;width:34px;height:34px;display:inline-grid;place-items:center;cursor:pointer}
+.hl-priv{background:var(--soft);border-inline-start:3px solid var(--gold);padding:8px 12px;border-radius:10px}
+.hl-off{opacity:.7}
+@media (max-width:560px){.hl-bar .two{grid-template-columns:1fr}}
