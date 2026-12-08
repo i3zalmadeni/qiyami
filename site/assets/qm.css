@@ -1035,3 +1035,7 @@ main.hubmain,main#main{padding-top:24px;padding-bottom:32px}
 .hl-tb .ac{white-space:nowrap;text-align:end}
 .hl-up{cursor:pointer;display:inline-flex;align-items:center;gap:6px}
 .gr-ib.sure{background:var(--bad);color:#fff;border-color:var(--bad)}
+.hl-tb .gr-ib[data-end],.hl-tb .gr-ib[data-del]{color:var(--bad);border:1.5px solid var(--bad);background:var(--surface);width:34px;height:34px;display:inline-grid;place-items:center;opacity:1;cursor:pointer}
+.hl-tb .gr-ib[data-end] .ico,.hl-tb .gr-ib[data-del] .ico{width:18px;height:18px;stroke:var(--bad);stroke-width:2.4}
+.hl-tb .gr-ib[data-end]:hover,.hl-tb .gr-ib[data-del]:hover,.hl-tb .gr-ib.sure{background:var(--bad);color:#fff}
+.hl-tb .gr-ib[data-end]:hover .ico,.hl-tb .gr-ib[data-del]:hover .ico,.hl-tb .gr-ib.sure .ico{stroke:#fff}
