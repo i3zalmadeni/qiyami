@@ -1062,3 +1062,5 @@ main.hubmain,main#main{padding-top:24px;padding-bottom:32px}
 .cs-kv small{display:block;color:var(--muted)}
 .cs-it{cursor:pointer}.cs-it:hover,.cs-it:focus-visible{border-color:var(--brand)}
 @media (max-width:720px){.cs-g,.cs-acts,.cs-kv{grid-template-columns:1fr}.cs-kinds{grid-template-columns:1fr}}
+.cs-vw{display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid var(--line)}
+.cs-vw:last-child{border-bottom:0}.cs-vw small{color:var(--muted)}.cs-vw span{margin-inline-start:auto;color:var(--ink2);font-size:.88rem}
