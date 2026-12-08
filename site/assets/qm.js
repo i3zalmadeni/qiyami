@@ -256,7 +256,8 @@ const NAV = [
   ["negative.html", "السلوك السلبي", "flag", "تسجيل الوقائع السلوكية ومتابعة ما رفعتَه", "neg"],
   ["students.html", "دليل المتعلمين", "users", "كل المتعلمين بالفرز حسب المرحلة والصف والفصل، والدخول المباشر إلى ملف المتعلم", "all"],
   ["agent.html", "الوقائع والمتابعة", "inbox", "الوقائع المحالة من المعلمين وحالات الدعم التربوي", "agent"],
-  ["counselor.html", "الحالات والمتابعة", "help", "الحالات المحالة إلى الموجه الطلابي وجلسات الإرشاد وحالات الدعم التربوي", "csn"],
+  ["counselor.html", "الحالات والمتابعة", "help", "الحالات المحالة إلى الموجه الطلابي وحالات الدعم التربوي", "counselor"],
+  ["sessions.html", "الجلسات الإرشادية", "users", "جلسات الإرشاد الفردية والجماعية، مع سجل المشاهدة", "cs"],
   ["health.html", "الحالات الصحية", "heart", "رصد الحالات الصحية للمتعلمين وبوابة الاطلاع عليها للعناية والمتابعة", "all"],
   ["teach.html", "مهامي معلّماً", "star", "منح النقاط وتسجيل السلوك ووقائعي وسجل التعزيز في صفحة واحدة", "teach"],
   ["reports.html", "التقارير", "list", "تقارير مجمّعة للفترة بلا أسماء، مع تصدير", "report"],   // للمنسق: تبويب في «الرئيسية»
@@ -286,15 +287,15 @@ const HUBS = {
 // الرئيسية: نظرة عامة للجميع، والتقارير وسجل العمليات للمنسق
 HUBS["dashboard.html"] = [["overview", "نظرة عامة", "grid", "مهامك ومتابعاتك وما يدور في المنصة الآن"], ["reports", "التقارير", "list", "تقارير مجمّعة للفترة بلا أسماء، مع تصدير", "coord"], ["audit", "سجل العمليات", "clock", "آخر العمليات المسجلة في النظام", "coord"]];
 // الوكيل والموجه: الوقائع/الحالات والمتابعة والدعم في قسم واحد
-HUBS["agent.html"] = [["box", "الوقائع الواردة", "inbox", "الوقائع المحالة من المعلمين"], ["sessions", "جلسات الإرشاد", "users", "جلسات الإرشاد الفردية والجماعية للاطلاع مع سجل المشاهدة", "cs"], ["support", "المتابعة والدعم", "help", "حالات الدعم التربوي وخطط المتابعة", "support"]];
-HUBS["counselor.html"] = [["cases", "الحالات الإجرائية", "help", "الحالات المحالة إلى الموجه الطلابي", "counselor"], ["sessions", "جلسات الإرشاد", "users", "جلسات الإرشاد الفردية والجماعية وما تم فيها من إجراءات", "cs"], ["support", "المتابعة والدعم", "help", "حالات الدعم التربوي وخطط المتابعة", "support"]];
+HUBS["agent.html"] = [["box", "الوقائع الواردة", "inbox", "الوقائع المحالة من المعلمين"], ["support", "المتابعة والدعم", "help", "حالات الدعم التربوي وخطط المتابعة", "support"]];
+HUBS["counselor.html"] = [["cases", "الحالات الإجرائية", "help", "الحالات المحالة إلى الموجه الطلابي", "counselor"], ["support", "المتابعة والدعم", "help", "حالات الدعم التربوي وخطط المتابعة", "support"]];
 // الحالات الصحية: البوابة لكل منسوب، والرصد للموجه الطلابي (ومدير النواة)
 HUBS["health.html"] = [["hportal", "بوابة الحالات الصحية", "heart", "اطلاع على الحالات الصحية بالبحث باسم المتعلم أو بالمرض، للعناية والمتابعة"], ["hrecord", "رصد الحالات الصحية", "plus", "حدّد المرحلة والفصل ثم سجّل الحالة الصحية لكل متعلم وأرفق التقرير", "health"]];
 // مهام الوكيل معلّماً: السلوك الإيجابي والسلبي في صفحة واحدة، حتى لا تختلط بتبويبات الوكيل
 HUBS["teach.html"] = [...HUBS["positive.html"].map((t) => t[0] === "reinforce" ? ["reinforce", "منح النقاط والأوسمة", "plus", t[3], t[4]] : t),
   ...HUBS["negative.html"].map((t) => t[0] === "behavior" ? ["behavior", "تسجيل سلوك سلبي", "flag", t[3], t[4]] : t)];
 // ترتيب الشريط للوكيل: عمله أولاً، ثم مهامه معلّماً
-const AGENT_ORDER = ["dashboard.html", "agent.html", "support.html", "award.html", "students.html", "counselor.html", "health.html", "teach.html", "reports.html", "perms.html", "admin.html"];
+const AGENT_ORDER = ["dashboard.html", "agent.html", "support.html", "award.html", "students.html", "counselor.html", "sessions.html", "health.html", "teach.html", "reports.html", "perms.html", "admin.html"];
 const HUB_FN = { "admin.html": "adminTab", "dashboard.html": "adminTab" };
 function openHub(page) {
   const tabs = HUBS[page], qs = new URLSearchParams(location.search); let tab = qs.get("tab") || (page === "admin.html" ? qs.get("t") : null);

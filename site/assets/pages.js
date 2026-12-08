@@ -980,7 +980,7 @@ async function csDetail(id, F, topics, onChange) {
   } catch (e) { md.el.innerHTML = `<p class="err">${esc(mapErr(e))}</p><div class="acts mt"><button class="btn sec" data-x type="button">إغلاق</button></div>`; $("[data-x]", md.el).onclick = md.close; }
 }
 
-PAGES.sessions = () => boot("counselor.html", async (m, c) => {
+PAGES.sessions = () => boot("sessions.html", async (m, c) => {
   const [F, topics] = await Promise.all([rpc("qm_pub_filters"), c.isCounselor ? rpc("qm_cs_topics_list") : []]), st = { q: "", kind: "" };
   m.innerHTML = `<div class="tabs" id="cvt"><button type="button" data-v="list" class="on">الجلسات</button><button type="button" data-v="views">سجل المشاهدة</button></div><div id="cpg"><div class="row2"><div class="tabs" id="ck">${[["", "الكل"], ["individual", "فردية"], ["group", "جماعية"]].map(([k, v]) => `<button type="button" data-k="${k}" class="${k === "" ? "on" : ""}">${v}</button>`).join("")}</div>${c.isCounselor ? `<button class="btn" id="cnw" type="button">${ico("plus")}جلسة إرشادية جديدة</button>` : ""}</div>
     <div class="form" style="max-width:420px;margin:12px 0"><input id="cq" type="search" placeholder="ابحث باسم الطالب" aria-label="بحث باسم الطالب" autocomplete="off"></div><div id="cl"></div>
