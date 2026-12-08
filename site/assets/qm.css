@@ -1089,3 +1089,12 @@ main.hubmain,main#main{padding-top:24px;padding-bottom:32px}
 .cs-sg canvas{max-width:100%}
 .cs-cgrid{align-items:start}.cs-g{align-items:end}.cs-g input[type=date],.cs-g input[type=time]{min-width:0;height:auto}
 .cs-pg input[type=search],.cs-pg .pick input{width:100%}
+/* أجزاء الاستمارة بألوان مختلفة */
+.cs-parts{display:grid;gap:14px;margin-top:12px}
+.cs-sec{--c:#0e7c86;background:#fff;border:1px solid #dbe8ee;border-top:5px solid var(--c);border-radius:14px;padding:14px 16px;overflow:hidden}
+.cs-st{margin:0 0 12px;display:flex;align-items:center;gap:10px;color:var(--c);font-size:17px}
+.cs-st i{font-style:normal;display:inline-grid;place-items:center;min-width:30px;height:30px;border-radius:50%;background:var(--c);color:#fff;font-size:14px}
+.cs-sec.c0{--c:#0b3b5a}.cs-sec.c1{--c:#0e7c86}.cs-sec.c2{--c:#7b4fb5}.cs-sec.c3{--c:#2f6fd0}.cs-sec.c4{--c:#2e8b57}.cs-sec.c5{--c:#c2410c}
+.cs-sec.c6{--c:#b3267a}.cs-sec.c7{--c:#b8860b}.cs-sec.c8{--c:#0f766e}.cs-sec.c9{--c:#5b5bd6}.cs-sec.c10{--c:#b3261e}.cs-sec.c11{--c:#475569}
+.cs-sec .cs-cf{background:color-mix(in srgb,var(--c) 5%,#fff);border-color:color-mix(in srgb,var(--c) 22%,#fff)}
+.cs-parts+.cs-pg{margin-top:14px}

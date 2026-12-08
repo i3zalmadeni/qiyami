@@ -1138,14 +1138,14 @@ function casePage(m, ex) {
         : `<div class="cs-acts" data-m="${k}">${L.map((x) => `<label class="cs-act"><input type="checkbox" value="${esc(x)}" ${(v || []).includes(x) ? "checked" : ""}>${esc(x)}</label>`).join("")}</div>`}
       <input class="cs-note" data-nt="${k}" maxlength="400" placeholder="كتابة الموجه" value="${esc(n)}" ${n ? "" : "hidden"}></div>`; };
   m.innerHTML = `<div class="row2"><div><h3 style="margin:0">${ex ? "تعديل دراسة الحالة رقم " + ex.no : "دراسة حالة جديدة"}</h3><p class="sub" style="margin:0">وثيقة سرية للموجه الطلابي. اختر من القوائم، وللكتابة اضغط أيقونة القلم.</p></div><a class="btn sm sec" href="sessions.html?t=cases">رجوع</a></div>
-    <div class="card cs-pg"><h4 class="sec">بيانات الحالة</h4><div id="cpk" class="cs-pk"></div><div class="cs-sel"><b id="cn"></b></div>
+    <div class="cs-parts"><section class="cs-sec c0"><h4 class="cs-st"><i>0</i>بيانات الحالة</h4><div id="cpk" class="cs-pk"></div><div class="cs-sel"><b id="cn"></b></div>
     <div class="cs-g"><div><label for="cd">تاريخ فتح الدراسة</label><input id="cd" type="date" max="${todayISO()}" value="${ex?.case_date || todayISO()}"></div>
       <div><label for="cpr">الأولوية</label><select id="cpr">${Object.entries(CASE_PR).map(([k, v]) => `<option value="${k}" ${(ex?.priority || "normal") === k ? "selected" : ""}>${v}</option>`).join("")}</select></div>
-      <div><label for="cst">حالة الدراسة</label><select id="cst">${Object.entries(CASE_ST).map(([k, v]) => `<option value="${k}" ${(ex?.status || "study") === k ? "selected" : ""}>${v[0]}</option>`).join("")}</select></div></div>
-    ${CASE_SECS.map(([t, F]) => `<h4 class="sec">${t}</h4><div class="cs-cgrid">${F.map(field).join("")}</div>`).join("")}
-    <h4 class="sec">11. المتابعة والتقييم</h4><div class="cs-cgrid">${[["follow", "موعد المراجعة القادمة", "s", ["بعد أسبوع", "بعد أسبوعين", "بعد شهر", "نهاية الفصل"]], ["result", "نتيجة الخطة حتى الآن", "s", ["لم تبدأ", "تحسن ملحوظ", "تحسن جزئي", "لا تغيير", "تراجع"]]].map(field).join("")}</div>
-    <h4 class="sec">ملاحظات الموجه العامة</h4><div class="cs-cf"><textarea id="gn" maxlength="2000" rows="3"></textarea></div>
-    <p class="err" id="ce" role="alert"></p><div class="acts mt"><button class="btn" id="ck" type="button">${ico("check")}${ex ? "حفظ التعديل" : "حفظ دراسة الحالة"}</button><a class="btn sec" href="sessions.html?t=cases">رجوع</a></div></div>`;
+      <div><label for="cst">حالة الدراسة</label><select id="cst">${Object.entries(CASE_ST).map(([k, v]) => `<option value="${k}" ${(ex?.status || "study") === k ? "selected" : ""}>${v[0]}</option>`).join("")}</select></div></div></section>
+    ${CASE_SECS.map(([t, F], i) => `<section class="cs-sec c${i + 1}"><h4 class="cs-st">${t.replace(/^(\d+)\.\s*/, "<i>$1</i>")}</h4><div class="cs-cgrid">${F.map(field).join("")}</div></section>`).join("")}
+    <section class="cs-sec c11"><h4 class="cs-st"><i>11</i>المتابعة والتقييم</h4><div class="cs-cgrid">${[["follow", "موعد المراجعة القادمة", "s", ["بعد أسبوع", "بعد أسبوعين", "بعد شهر", "نهاية الفصل"]], ["result", "نتيجة الخطة حتى الآن", "s", ["لم تبدأ", "تحسن ملحوظ", "تحسن جزئي", "لا تغيير", "تراجع"]]].map(field).join("")}</div>
+    <div class="cs-cf mt"><label for="gn">ملاحظات الموجه العامة</label><textarea id="gn" maxlength="2000" rows="3"></textarea></div></section></div>
+    <div class="card cs-pg"><p class="err" id="ce" role="alert"></p><div class="acts mt"><button class="btn" id="ck" type="button">${ico("check")}${ex ? "حفظ التعديل" : "حفظ دراسة الحالة"}</button><a class="btn sec" href="sessions.html?t=cases">رجوع</a></div></div>`;
   $("#gn", m).value = D.general?.n || "";
   const drawSel = () => { $("#cn", m).innerHTML = st.s ? `الطالب: ${esc(st.s.name)} <small>${klass(st.s)}</small> ${ex ? "" : '<button type="button" class="btn sm sec" id="chg">تغيير</button>'}` : "لم يُختر الطالب بعد"; const c = $("#chg", m); if (c) c.onclick = () => { st.s = null; drawSel(); pk(); }; };
   const pk = () => { const box = $("#cpk", m); if (st.s) { box.innerHTML = ""; return; } studentPicker(box, (s) => { st.s = { id: s.id, name: s.name, grade: s.grade, section: s.section }; drawSel(); pk(); }); };
