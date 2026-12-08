@@ -1078,3 +1078,12 @@ main.hubmain,main#main{padding-top:24px;padding-bottom:32px}
 @media print{.no-print{display:none!important}.cs-rp{border:0;padding:0;margin:0;max-width:none}main,.wrap{padding:0!important}}
 .cs-cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}.cs-cf{padding:8px;border:1px solid #e1ecf2;border-radius:10px;background:#fcfeff}
 .cs-cfh{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px}.cs-ed{padding:4px 8px}.cs-ed .ico{width:16px;height:16px}.cs-note{margin-top:6px;width:100%}
+/* ضبط الأبعاد داخل النماذج */
+.cs-pg *,.cs-cf *{box-sizing:border-box}.cs-pg{overflow:hidden}
+.cs-cgrid>*,.cs-g>*,.cs-pt>*{min-width:0}
+.cs-cf select,.cs-cf input[type=text],.cs-cf input:not([type=checkbox]),.cs-cf textarea,.cs-pt select,.cs-pt input:not([type=checkbox]),.cs-g select,.cs-g input,.cs-addact select{width:100%;max-width:100%}
+.cs-cf .cs-acts{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:0}
+.cs-cf .cs-act{padding:6px 10px;font-size:14px;flex:0 1 auto;max-width:100%;white-space:normal}
+.cs-cf .cs-act input{flex:0 0 18px}
+.cs-pt .btn{margin-top:6px}
+.cs-sg canvas{max-width:100%}
