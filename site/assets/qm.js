@@ -256,7 +256,7 @@ const NAV = [
   ["negative.html", "السلوك السلبي", "flag", "تسجيل الوقائع السلوكية ومتابعة ما رفعتَه", "neg"],
   ["students.html", "دليل المتعلمين", "users", "كل المتعلمين بالفرز حسب المرحلة والصف والفصل، والدخول المباشر إلى ملف المتعلم", "all"],
   ["agent.html", "الوقائع والمتابعة", "inbox", "الوقائع المحالة من المعلمين وحالات الدعم التربوي", "agent"],
-  ["counselor.html", "الحالات والمتابعة", "help", "الحالات المحالة إلى الموجه الطلابي وحالات الدعم التربوي", "counselor"],
+  ["counselor.html", "الحالات والمتابعة", "help", "الحالات المحالة إلى الموجه الطلابي وجلسات الإرشاد وحالات الدعم التربوي", "cs"],
   ["health.html", "الحالات الصحية", "heart", "رصد الحالات الصحية للمتعلمين وبوابة الاطلاع عليها للعناية والمتابعة", "all"],
   ["teach.html", "مهامي معلّماً", "star", "منح النقاط وتسجيل السلوك ووقائعي وسجل التعزيز في صفحة واحدة", "teach"],
   ["reports.html", "التقارير", "list", "تقارير مجمّعة للفترة بلا أسماء، مع تصدير", "report"],   // للمنسق: تبويب في «الرئيسية»
@@ -287,7 +287,7 @@ const HUBS = {
 HUBS["dashboard.html"] = [["overview", "نظرة عامة", "grid", "مهامك ومتابعاتك وما يدور في المنصة الآن"], ["reports", "التقارير", "list", "تقارير مجمّعة للفترة بلا أسماء، مع تصدير", "coord"], ["audit", "سجل العمليات", "clock", "آخر العمليات المسجلة في النظام", "coord"]];
 // الوكيل والموجه: الوقائع/الحالات والمتابعة والدعم في قسم واحد
 HUBS["agent.html"] = [["box", "الوقائع الواردة", "inbox", "الوقائع المحالة من المعلمين"], ["support", "المتابعة والدعم", "help", "حالات الدعم التربوي وخطط المتابعة", "support"]];
-HUBS["counselor.html"] = [["cases", "الحالات الإجرائية", "help", "الحالات المحالة إلى الموجه الطلابي"], ["sessions", "جلسات الإرشاد", "users", "جلسات الإرشاد الفردية والجماعية وما تم فيها من إجراءات", "counselor"], ["support", "المتابعة والدعم", "help", "حالات الدعم التربوي وخطط المتابعة", "support"]];
+HUBS["counselor.html"] = [["cases", "الحالات الإجرائية", "help", "الحالات المحالة إلى الموجه الطلابي", "counselor"], ["sessions", "جلسات الإرشاد", "users", "جلسات الإرشاد الفردية والجماعية وما تم فيها من إجراءات", "cs"], ["support", "المتابعة والدعم", "help", "حالات الدعم التربوي وخطط المتابعة", "support"]];
 // الحالات الصحية: البوابة لكل منسوب، والرصد للموجه الطلابي (ومدير النواة)
 HUBS["health.html"] = [["hportal", "بوابة الحالات الصحية", "heart", "اطلاع على الحالات الصحية بالبحث باسم المتعلم أو بالمرض، للعناية والمتابعة"], ["hrecord", "رصد الحالات الصحية", "plus", "حدّد المرحلة والفصل ثم سجّل الحالة الصحية لكل متعلم وأرفق التقرير", "health"]];
 // مهام الوكيل معلّماً: السلوك الإيجابي والسلبي في صفحة واحدة، حتى لا تختلط بتبويبات الوكيل
@@ -335,7 +335,7 @@ async function boot(page, render, o = {}) {
   if (asCoord) Object.assign(ctx, { canReinforce: false, canBehavior: false });
   window.__qm = ctx;
   const ok = (r) => r === "coord" ? asCoord : !(asCoord && ["neg", "teach", "reinforce", "behavior"].includes(r)) && ok0(r);
-  const ok0 = (r) => r === "all" || (r === "support" && (ctx.isAgent || ctx.isCounselor)) || (r === "report" && ctx.canReports) || (r === "reinforce" && ctx.canReinforce) || (r === "behavior" && ctx.canBehavior) || (r === "pos" && !ctx.isAgent) || (r === "neg" && ctx.canBehavior && !ctx.isAgent) || (r === "teach" && ctx.isAgent) || (r === "agent" && ctx.isAgent) || (r === "counselor" && ctx.isCounselor) || (r === "health" && (ctx.isCounselor || ctx.isAdmin)) || (r === "admin" && ctx.isAdmin);
+  const ok0 = (r) => r === "all" || (r === "support" && (ctx.isAgent || ctx.isCounselor)) || (r === "report" && ctx.canReports) || (r === "reinforce" && ctx.canReinforce) || (r === "behavior" && ctx.canBehavior) || (r === "pos" && !ctx.isAgent) || (r === "neg" && ctx.canBehavior && !ctx.isAgent) || (r === "teach" && ctx.isAgent) || (r === "agent" && ctx.isAgent) || (r === "counselor" && ctx.isCounselor) || (r === "cs" && (ctx.isCounselor || ctx.isAdmin)) || (r === "health" && (ctx.isCounselor || ctx.isAdmin)) || (r === "admin" && ctx.isAdmin);
   // الوكيل: صفحتا السلوك الإيجابي والسلبي مدموجتان في «مهامي معلّماً»، فتُحوَّل روابطهما إليها مع الصفحة الفرعية نفسها
   if (ctx.isAgent && hub && (hub.page === "positive.html" || hub.page === "negative.html")) { const u = new URLSearchParams(location.search); u.set("tab", hub.tab); location.replace("teach.html?" + u); return; }
   // لوحة المنسق: التقارير في «الرئيسية»، والصلاحيات خطوة في «إدارة البوابة»؛ والمتابعة والدعم داخل قسم الوكيل أو الموجه

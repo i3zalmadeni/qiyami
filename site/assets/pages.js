@@ -907,7 +907,7 @@ function csForm(kind, ex, F, topics, done) {
   const sel = new Map((ex?.students || []).map((s) => [s.id, s])), acts = new Set(ex?.actions || []);
   const md = modal("", "full"), el = md.el;
   const now = new Date(), hhmm = (ex?.session_time || now.toTimeString().slice(0, 5)).slice(0, 5);
-  el.innerHTML = `<div class="row2"><div><h3 style="margin:0">${ex ? "تعديل جلسة رقم " + ex.no : "جلسة " + CS_KIND[kind]}</h3><p class="sub" style="margin:0">بيانات سرية للموجه الطلابي فقط.</p></div><button class="btn sm sec" data-x type="button">إغلاق</button></div>
+  el.innerHTML = `<div class="row2"><div><h3 style="margin:0">${ex ? "تعديل جلسة رقم " + ex.no : "جلسة " + CS_KIND[kind]}</h3><p class="sub" style="margin:0">بيانات سرية للموجه الطلابي.</p></div><button class="btn sm sec" data-x type="button">إغلاق</button></div>
     <h4 class="sec">1. بيانات الجلسة</h4>
     <div class="cs-g"><div><label for="cd">تاريخ الجلسة</label><input id="cd" type="date" max="${todayISO()}" value="${ex?.session_date || todayISO()}"></div>
       <div><label for="ct">الوقت</label><input id="ct" type="time" value="${hhmm}"></div>
@@ -973,16 +973,16 @@ async function csDetail(id, F, topics, onChange) {
       ${d.summary ? `<h4 class="sec">ما دار في الجلسة</h4><p style="white-space:pre-wrap">${esc(d.summary)}</p>` : ""}
       ${d.actions.length ? `<h4 class="sec">الإجراءات المتخذة</h4><div class="hl-chips">${d.actions.map((a) => `<span class="hl-chip">${esc(CS_ACT.find((x) => x[0] === a)?.[1] || a)}</span>`).join("")}</div>${d.action_note ? `<p class="sub">${esc(d.action_note)}</p>` : ""}` : ""}
       ${d.recommendations ? `<h4 class="sec">التوصيات</h4><p style="white-space:pre-wrap">${esc(d.recommendations)}</p>` : ""}
-      <div class="acts mt"><button class="btn" id="ced" type="button">تعديل الجلسة</button></div>`;
-    $("[data-x]", md.el).onclick = md.close; $("#ced", md.el).onclick = () => { md.close(); csForm(d.kind, d, F, topics, onChange); };
+      ${d.can_edit ? `<div class="acts mt"><button class="btn" id="ced" type="button">تعديل الجلسة</button></div>` : ""}`;
+    $("[data-x]", md.el).onclick = md.close; if (d.can_edit) $("#ced", md.el).onclick = () => { md.close(); csForm(d.kind, d, F, topics, onChange); };
   } catch (e) { md.el.innerHTML = `<p class="err">${esc(mapErr(e))}</p><div class="acts mt"><button class="btn sec" data-x type="button">إغلاق</button></div>`; $("[data-x]", md.el).onclick = md.close; }
 }
 
-PAGES.sessions = () => boot("counselor.html", async (m) => {
-  const [F, topics] = await Promise.all([rpc("qm_pub_filters"), rpc("qm_cs_topics_list")]), st = { q: "", kind: "" };
-  m.innerHTML = `<div class="row2"><div class="tabs" id="ck">${[["", "الكل"], ["individual", "فردية"], ["group", "جماعية"]].map(([k, v]) => `<button type="button" data-k="${k}" class="${k === "" ? "on" : ""}">${v}</button>`).join("")}</div><button class="btn" id="cnw" type="button">${ico("plus")}جلسة إرشادية جديدة</button></div>
+PAGES.sessions = () => boot("counselor.html", async (m, c) => {
+  const [F, topics] = await Promise.all([rpc("qm_pub_filters"), c.isCounselor ? rpc("qm_cs_topics_list") : []]), st = { q: "", kind: "" };
+  m.innerHTML = `<div class="row2"><div class="tabs" id="ck">${[["", "الكل"], ["individual", "فردية"], ["group", "جماعية"]].map(([k, v]) => `<button type="button" data-k="${k}" class="${k === "" ? "on" : ""}">${v}</button>`).join("")}</div>${c.isCounselor ? `<button class="btn" id="cnw" type="button">${ico("plus")}جلسة إرشادية جديدة</button>` : ""}</div>
     <div class="form" style="max-width:420px;margin:12px 0"><input id="cq" type="search" placeholder="ابحث باسم الطالب" aria-label="بحث باسم الطالب" autocomplete="off"></div><div id="cl"></div>
-    <p class="sub">جلسات الإرشاد سرية ولا يطّلع عليها غير الموجه الطلابي.</p>`;
+    <p class="sub">جلسات الإرشاد سرية: يسجّلها الموجه الطلابي ويطّلع عليها مدير النواة للقراءة فقط.</p>`;
   const load = async () => { try { const L = await rpc("qm_cs_list", { p_q: st.q || null, p_kind: st.kind || null });
       $("#cl").innerHTML = L.length ? L.map((s) => { const o = CS_OUT[s.outcome]; return `<div class="item cs-it" tabindex="0" role="button" data-id="${s.id}"><div class="row2"><div><b>جلسة ${CS_KIND[s.kind]} · ${esc(csNames(s.students || []))}</b>${s.kind === "group" ? ` <small>(${(s.students || []).length} طلاب)</small>` : ""}<br><small>${esc(fmtDay(s.session_date))}${s.topic ? " · " + esc(s.topic) : ""}${s.follow_up_date ? " · المتابعة: " + esc(fmtShort(s.follow_up_date)) : ""}</small></div>${tbadge(o[0], o[1])}</div></div>`; }).join("")
         : empty("users", st.q || st.kind ? "لا نتائج مطابقة" : "لا جلسات بعد", "اضغط «جلسة إرشادية جديدة» لتسجيل أول جلسة.");
@@ -990,7 +990,7 @@ PAGES.sessions = () => boot("counselor.html", async (m) => {
     } catch (e) { $("#cl").innerHTML = `<p class="err">${esc(mapErr(e))}</p>`; } };
   $$("#ck button").forEach((b) => (b.onclick = () => { st.kind = b.dataset.k; $$("#ck button").forEach((x) => x.classList.toggle("on", x === b)); load(); }));
   let tm; $("#cq").oninput = (e) => { clearTimeout(tm); tm = setTimeout(() => { st.q = e.target.value.trim(); load(); }, 250); };
-  $("#cnw").onclick = () => csNew(F, topics, load);
+  if (c.isCounselor) $("#cnw").onclick = () => csNew(F, topics, load);
   await load();
-}, { role: "counselor" });
+}, { role: "cs" });
 PAGES.health = () => openHub("health.html");
