@@ -1023,9 +1023,9 @@ async function csDetail(id, F, topics, onChange) {
 
 PAGES.sessions = () => boot("sessions.html", async (m, c) => {
   const [F, topics] = await Promise.all([rpc("qm_pub_filters"), c.canCs ? rpc("qm_cs_topics_list") : []]), st = { q: "", kind: "" };
-  m.innerHTML = `<div class="tabs" id="cvt"><button type="button" data-v="list" class="on">الجلسات</button><button type="button" data-v="views">سجل المشاهدة</button></div><div id="cpg"><div class="row2"><div class="tabs" id="ck">${[["", "الكل"], ["individual", "فردية"], ["group", "جماعية"]].map(([k, v]) => `<button type="button" data-k="${k}" class="${k === "" ? "on" : ""}">${v}</button>`).join("")}</div>${c.canCs ? `<button class="btn" id="cnw" type="button">${ico("plus")}جلسة إرشادية جديدة</button>` : ""}</div>
+  m.innerHTML = `<div class="tabs" id="cvt"><button type="button" data-v="list" class="on">الجلسات</button><button type="button" data-v="cases">دراسات الحالة</button><button type="button" data-v="views">سجل المشاهدة</button></div><div id="cpg"><div class="row2"><div class="tabs" id="ck">${[["", "الكل"], ["individual", "فردية"], ["group", "جماعية"]].map(([k, v]) => `<button type="button" data-k="${k}" class="${k === "" ? "on" : ""}">${v}</button>`).join("")}</div>${c.canCs ? `<button class="btn" id="cnw" type="button">${ico("plus")}جلسة إرشادية جديدة</button>` : ""}</div>
     <div class="form" style="max-width:420px;margin:12px 0"><input id="cq" type="search" placeholder="ابحث باسم الطالب" aria-label="بحث باسم الطالب" autocomplete="off"></div><div id="cl"></div>
-    <p class="sub">جلسات الإرشاد سرية: يسجّلها الموجه الطلابي، ويطّلع عليها مدير المدرسة ووكيل شؤون الطلاب ومدير النواة للقراءة فقط. تُسجَّل كل مشاهدة باسم صاحبها.</p></div><div id="cvv" hidden></div>`;
+    <p class="sub">جلسات الإرشاد سرية: يسجّلها الموجه الطلابي، ويطّلع عليها مدير المدرسة ووكيل شؤون الطلاب ومدير النواة للقراءة فقط. تُسجَّل كل مشاهدة باسم صاحبها.</p></div><div id="ccs" hidden></div><div id="cvv" hidden></div>`;
   const load = async () => { try { const L = await rpc("qm_cs_list", { p_q: st.q || null, p_kind: st.kind || null });
       $("#cl").innerHTML = L.length ? L.map((s) => { const o = CS_OUT[s.outcome]; return `<div class="item cs-it" tabindex="0" role="button" data-id="${s.id}"><div class="row2"><div><b>جلسة ${CS_KIND[s.kind]} · ${esc(csNames(s.students || []))}</b>${s.kind === "group" ? ` <small>(${(s.students || []).length} طلاب)</small>` : ""}<br><small>${esc(fmtDay(s.session_date))}${s.topic ? " · " + esc(s.topic) : ""}${s.follow_up_date ? " · المتابعة: " + esc(fmtShort(s.follow_up_date)) : ""}</small></div>${tbadge(o[0], o[1])}</div></div>`; }).join("")
         : empty("users", st.q || st.kind ? "لا نتائج مطابقة" : "لا جلسات بعد", "اضغط «جلسة إرشادية جديدة» لتسجيل أول جلسة.");
@@ -1041,7 +1041,13 @@ PAGES.sessions = () => boot("sessions.html", async (m, c) => {
       $$("#cvc button", box).forEach((b) => (b.onclick = () => loadViews(b.dataset.w)));
       $$("[data-s]", box).forEach((el) => (el.onclick = () => csDetail(el.dataset.s, F, topics, load)));
     } catch (e) { box.innerHTML = `<p class="err">${esc(mapErr(e))}</p>`; } };
-  $$("#cvt button").forEach((b) => (b.onclick = () => { $$("#cvt button").forEach((x) => x.classList.toggle("on", x === b)); const v = b.dataset.v === "views"; $("#cpg").hidden = v; $("#cvv").hidden = !v; if (v) loadViews(""); }));
+  const loadCases = async () => { const box = $("#ccs"); box.innerHTML = '<p class="sub">جارٍ التحميل…</p>';
+    try { const L = await rpc("qm_case_list", {});
+      box.innerHTML = `<div class="row2"><p class="sub">دراسة الحالة وثيقة سرية تجمع الجوانب الأسرية والدراسية والنفسية والاجتماعية وخطة التدخل، وتضم ما اتُّفق عليه في الجلسات.</p>${c.canCs ? `<a class="btn" href="case.html">${ico("plus")}دراسة حالة جديدة</a>` : ""}</div><div class="mt">${L.length ? L.map((x) => `<a class="item cs-it" href="case-report.html?id=${x.id}" style="display:block;color:inherit;text-decoration:none"><div class="row2"><div><b>${esc(shortName(x.name))}</b> <small>${klass(x)}</small><br><small>دراسة رقم ${x.no} · ${esc(fmtDay(x.case_date))} · الأولوية: ${CASE_PR[x.priority]}</small></div>${tbadge(CASE_ST[x.status][0], CASE_ST[x.status][1])}</div></a>`).join("") : empty("users", "لا دراسات حالة بعد", "اضغط «دراسة حالة جديدة» للبدء.")}</div>`;
+    } catch (e) { box.innerHTML = `<p class="err">${esc(mapErr(e))}</p>`; } };
+  const showTab = (v) => { $$("#cvt button").forEach((x) => x.classList.toggle("on", x.dataset.v === v)); $("#cpg").hidden = v !== "list"; $("#ccs").hidden = v !== "cases"; $("#cvv").hidden = v !== "views"; if (v === "views") loadViews(""); if (v === "cases") loadCases(); };
+  $$("#cvt button").forEach((b) => (b.onclick = () => showTab(b.dataset.v)));
+  if (new URLSearchParams(location.search).get("t") === "cases") showTab("cases");
   await load();
 }, { role: "cs" });
 PAGES.health = () => openHub("health.html");
@@ -1073,6 +1079,113 @@ PAGES.sessionReport = () => boot("sessions.html", async (m, c) => {
       <h4>إقرار الاطلاع</h4><p class="sub">أقرّ أنا الطالب بأنني اطلعت على هذه الجلسة.</p>
       <div class="cs-sgs rp">${d.students.map((s) => { const g = d.signatures[s.id]; return `<div class="cs-sg"><b>${esc(shortName(s.name))}</b>${g ? `<img alt="توقيع ${esc(s.name)}" src="${g.data}"><small>${esc(fmtT(g.at))}</small>` : '<div class="cs-blank"></div><small>لم يوقّع بعد</small>'}</div>`; }).join("")}
         <div class="cs-sg"><b>الموجه الطلابي</b><div class="cs-blank"></div><small>${esc(d.counselor || "")}</small></div></div>
+      <footer class="cs-rf">وثيقة سرية: للموجه الطلابي ومن له صلاحية الاطلاع فقط، ولا يجوز تداولها.<br><b id="cpb"></b></footer></article>`;
+  const stamp = () => { $("#cpb").textContent = `تمت الطباعة بواسطة الأستاذ ${c.who.name} · ${fmtT(new Date())}`; };
+  stamp(); window.onbeforeprint = stamp; $("#pr").onclick = () => window.print();
+}, { role: "cs" });
+
+// ===== دراسة الحالة =====
+const CASE_ST = { study: ["قيد الدراسة", "warn"], executing: ["قيد تنفيذ الخطة", ""], closed: ["مغلقة", "ok"] };
+const CASE_PR = { normal: "عادية", medium: "متوسطة", urgent: "عاجلة" };
+const YN = ["لا", "نعم", "غير معلوم"];
+const CASE_SECS = [
+  ["1. سبب الدراسة", [["reason", "سبب فتح دراسة الحالة", "s", ["سلوكي", "دراسي", "نفسي وانفعالي", "اجتماعي", "أسري", "صحي", "تأخر وغياب متكرر"]],
+    ["source", "جهة الإحالة", "s", ["الموجه الطلابي", "وكيل شؤون الطلاب", "معلم", "ولي الأمر", "الطالب نفسه", "مدير المدرسة"]],
+    ["tried", "ما سبق تنفيذه قبل الدراسة", "m", ["جلسات إرشادية", "تواصل مع ولي الأمر", "خطة تعديل سلوك", "عقد سلوكي", "تنسيق مع المعلمين", "لم يُنفذ شيء"]]]],
+  ["2. الجانب الأسري", [["parents", "الحالة الاجتماعية للوالدين", "s", ["مستقران", "منفصلان", "متوفى الأب", "متوفاة الأم", "يتيم الأبوين", "غير ذلك"]],
+    ["lives", "يسكن مع", "s", ["الوالدين", "الأم", "الأب", "الأقارب", "غير ذلك"]],
+    ["rank", "ترتيب الطالب بين إخوته", "s", ["الأول", "الأوسط", "الأخير", "الوحيد"]],
+    ["econ", "المستوى الاقتصادي للأسرة", "s", ["جيد", "متوسط", "محدود"]],
+    ["style", "أسلوب التنشئة السائد", "s", ["متوازن", "متشدد", "متساهل", "مهمل"]],
+    ["fam_rel", "علاقة الطالب بأسرته", "s", ["جيدة", "متوسطة", "ضعيفة"]],
+    ["parent_contact", "تواصل ولي الأمر مع المدرسة", "s", ["مستمر", "متقطع", "ضعيف", "لا يوجد"]]]],
+  ["3. الجانب الدراسي", [["level", "المستوى التحصيلي", "s", ["متفوق", "جيد", "متوسط", "ضعيف", "متدنٍ جداً"]],
+    ["attend", "الانتظام في الحضور", "s", ["منتظم", "غياب متقطع", "غياب متكرر", "تأخر صباحي متكرر"]],
+    ["motive", "الدافعية للتعلم", "s", ["عالية", "متوسطة", "منخفضة"]],
+    ["difficulty", "صعوبات تعلّم ملحوظة", "m", ["القراءة", "الكتابة", "الحساب", "التركيز", "الحفظ", "لا يوجد"]],
+    ["teachers_rel", "علاقته بالمعلمين", "s", ["جيدة", "متوسطة", "متوترة"]]]],
+  ["4. الجانب الصحي", [["health", "الحالة الصحية العامة", "s", ["جيدة", "متوسطة", "تحتاج متابعة"]],
+    ["chronic", "مرض مزمن أو حالة صحية مسجلة", "s", YN], ["sleep", "النوم", "s", ["منتظم", "قليل", "مضطرب"]],
+    ["food", "التغذية", "s", ["جيدة", "غير منتظمة", "ضعيفة"]], ["senses", "مشكلات بصر أو سمع", "s", YN]]],
+  ["5. الجانب النفسي والانفعالي", [["mood", "المزاج الغالب", "s", ["مستقر", "حزين", "قلق", "غاضب", "متقلب"]],
+    ["confidence", "الثقة بالنفس", "s", ["عالية", "متوسطة", "منخفضة"]],
+    ["control", "ضبط الانفعال", "s", ["جيد", "متوسط", "ضعيف"]],
+    ["signs", "مؤشرات تستدعي الانتباه", "m", ["انطواء", "خوف", "حساسية زائدة", "نوبات غضب", "بكاء متكرر", "شكاوى جسدية", "لا يوجد"]]]],
+  ["6. الجانب الاجتماعي", [["peers", "علاقته بالأقران", "s", ["جيدة", "محدودة", "منعزل", "متوترة"]],
+    ["bully", "التنمر", "s", ["لا يوجد", "ضحية", "ممارس", "الأمران"]],
+    ["acts", "المشاركة في الأنشطة", "s", ["نشط", "أحياناً", "لا يشارك"]],
+    ["talents", "ميول وهوايات", "m", ["رياضة", "فنون", "قراءة", "تقنية", "أعمال يدوية", "أنشطة دينية", "لا يوجد"]]]],
+  ["7. الجانب السلوكي", [["behaviors", "السلوكيات الملاحظة", "m", ["مخالفات انضباط", "عدم احترام", "اعتداء لفظي", "اعتداء جسدي", "إتلاف ممتلكات", "غش", "هروب من الحصص", "استخدام الجوال", "لا يوجد"]],
+    ["freq", "تكرار السلوك", "s", ["نادر", "أسبوعي", "شبه يومي", "يومي"]],
+    ["since", "بداية ظهور المشكلة", "s", ["منذ أسابيع", "هذا الفصل", "منذ العام الماضي", "منذ سنوات"]],
+    ["trigger", "المثيرات المحتملة", "m", ["موقف مع معلم", "موقف مع زميل", "ظروف أسرية", "ضغط دراسي", "جذب انتباه", "لا يُعرف"]]]],
+  ["8. نقاط القوة والصعوبات", [["strengths", "نقاط القوة", "m", ["ذكاء", "التزام", "موهبة", "قيادة", "تعاون", "أخلاق حسنة", "دعم أسري"]],
+    ["weak", "الصعوبات والعوائق", "m", ["ضعف دراسي", "ظروف أسرية", "ضعف الثقة", "رفاق سلبيون", "مشكلة صحية", "ضعف مهارات اجتماعية"]]]],
+  ["9. التشخيص المبدئي", [["cause", "السبب الرئيس المرجّح", "s", ["أسري", "دراسي", "نفسي", "اجتماعي", "صحي", "متعدد الأسباب"]],
+    ["need", "الحاجة الأساسية للطالب", "m", ["دعم نفسي", "دعم دراسي", "تعديل سلوك", "مهارات اجتماعية", "توعية الأسرة", "إحالة لجهة مختصة"]]]],
+  ["10. خطة التدخل", [["goals", "أهداف الخطة", "m", ["خفض السلوك المشكل", "رفع التحصيل", "تحسين الحضور", "تعزيز الثقة بالنفس", "تحسين العلاقات", "دعم الأسرة"]],
+    ["plan_acts", "الإجراءات", "m", CS_ACT.map((a) => a[1])],
+    ["owner", "المسؤول الرئيس عن التنفيذ", "s", ["الموجه الطلابي", "وكيل شؤون الطلاب", "المعلم", "ولي الأمر", "الطالب"]],
+    ["period", "مدة الخطة", "s", ["أسبوعان", "شهر", "فصل دراسي", "عام دراسي"]],
+    ["kpi", "مؤشر النجاح", "s", ["تراجع تكرار السلوك", "تحسن الدرجات", "انتظام الحضور", "تحسن العلاقات", "رضا ولي الأمر"]]]]];
+const caseVal = (D, k) => D[k] || {};
+
+function casePage(m, ex) {
+  const D = JSON.parse(JSON.stringify(ex?.details || {})), st = { s: ex ? ex.student : null };
+  const field = ([k, t, ty, L]) => { const v = caseVal(D, k).v, n = caseVal(D, k).n || "";
+    return `<div class="cs-cf"><div class="cs-cfh"><label ${ty === "s" ? `for="f_${k}"` : ""}>${t}</label><button type="button" class="btn sm sec cs-ed" data-ed="${k}" aria-label="إضافة كتابة" title="إضافة كتابة">${ico("edit")}</button></div>
+      ${ty === "s" ? `<select id="f_${k}" data-k="${k}"><option value="">اختر</option>${L.map((x) => `<option ${x === v ? "selected" : ""}>${esc(x)}</option>`).join("")}</select>`
+        : `<div class="cs-acts" data-m="${k}">${L.map((x) => `<label class="cs-act"><input type="checkbox" value="${esc(x)}" ${(v || []).includes(x) ? "checked" : ""}>${esc(x)}</label>`).join("")}</div>`}
+      <input class="cs-note" data-nt="${k}" maxlength="400" placeholder="كتابة الموجه" value="${esc(n)}" ${n ? "" : "hidden"}></div>`; };
+  m.innerHTML = `<div class="row2"><div><h3 style="margin:0">${ex ? "تعديل دراسة الحالة رقم " + ex.no : "دراسة حالة جديدة"}</h3><p class="sub" style="margin:0">وثيقة سرية للموجه الطلابي. اختر من القوائم، وللكتابة اضغط أيقونة القلم.</p></div><a class="btn sm sec" href="sessions.html?t=cases">رجوع</a></div>
+    <div class="card cs-pg"><h4 class="sec">بيانات الحالة</h4><div id="cpk" class="cs-pk"></div><div class="cs-sel"><b id="cn"></b></div>
+    <div class="cs-g"><div><label for="cd">تاريخ فتح الدراسة</label><input id="cd" type="date" max="${todayISO()}" value="${ex?.case_date || todayISO()}"></div>
+      <div><label for="cpr">الأولوية</label><select id="cpr">${Object.entries(CASE_PR).map(([k, v]) => `<option value="${k}" ${(ex?.priority || "normal") === k ? "selected" : ""}>${v}</option>`).join("")}</select></div>
+      <div><label for="cst">حالة الدراسة</label><select id="cst">${Object.entries(CASE_ST).map(([k, v]) => `<option value="${k}" ${(ex?.status || "study") === k ? "selected" : ""}>${v[0]}</option>`).join("")}</select></div></div>
+    ${CASE_SECS.map(([t, F]) => `<h4 class="sec">${t}</h4><div class="cs-cgrid">${F.map(field).join("")}</div>`).join("")}
+    <h4 class="sec">11. المتابعة والتقييم</h4><div class="cs-cgrid">${[["follow", "موعد المراجعة القادمة", "s", ["بعد أسبوع", "بعد أسبوعين", "بعد شهر", "نهاية الفصل"]], ["result", "نتيجة الخطة حتى الآن", "s", ["لم تبدأ", "تحسن ملحوظ", "تحسن جزئي", "لا تغيير", "تراجع"]]].map(field).join("")}</div>
+    <h4 class="sec">ملاحظات الموجه العامة</h4><div class="cs-cf"><textarea id="gn" maxlength="2000" rows="3"></textarea></div>
+    <p class="err" id="ce" role="alert"></p><div class="acts mt"><button class="btn" id="ck" type="button">${ico("check")}${ex ? "حفظ التعديل" : "حفظ دراسة الحالة"}</button><a class="btn sec" href="sessions.html?t=cases">رجوع</a></div></div>`;
+  $("#gn", m).value = D.general?.n || "";
+  const drawSel = () => { $("#cn", m).innerHTML = st.s ? `الطالب: ${esc(st.s.name)} <small>${klass(st.s)}</small> ${ex ? "" : '<button type="button" class="btn sm sec" id="chg">تغيير</button>'}` : "لم يُختر الطالب بعد"; const c = $("#chg", m); if (c) c.onclick = () => { st.s = null; drawSel(); pk(); }; };
+  const pk = () => { const box = $("#cpk", m); if (st.s) { box.innerHTML = ""; return; } studentPicker(box, (s) => { st.s = { id: s.id, name: s.name, grade: s.grade, section: s.section }; drawSel(); pk(); }); };
+  pk(); drawSel();
+  $$("[data-ed]", m).forEach((b) => (b.onclick = () => { const i = $(`[data-nt="${b.dataset.ed}"]`, m); i.hidden = !i.hidden; if (!i.hidden) i.focus(); }));
+  $("#ck", m).onclick = async () => { const er = $("#ce", m), btn = $("#ck", m); er.textContent = "";
+    if (!st.s) { er.textContent = "اختر الطالب."; return; }
+    const det = {}; $$("[data-k]", m).forEach((x) => { if (x.value) det[x.dataset.k] = { v: x.value }; });
+    $$("[data-m]", m).forEach((x) => { const v = $$("input:checked", x).map((i) => i.value); if (v.length) det[x.dataset.m] = { v }; });
+    $$("[data-nt]", m).forEach((x) => { const n = x.value.trim(); if (n) (det[x.dataset.nt] = det[x.dataset.nt] || {}).n = n; });
+    if ($("#gn", m).value.trim()) det.general = { n: $("#gn", m).value.trim() };
+    btn.disabled = true;
+    try { const r = await rpc("qm_case_save", { p_id: ex?.id || null, p_student: st.s.id, p_date: $("#cd", m).value, p_status: $("#cst", m).value, p_priority: $("#cpr", m).value, p_details: det });
+      toast("حُفظت دراسة الحالة رقم " + r.no); setTimeout(() => (location.href = "case-report.html?id=" + r.id), 500);
+    } catch (e) { er.textContent = mapErr(e); btn.disabled = false; } };
+}
+
+PAGES.casePage = () => boot("sessions.html", async (m, c) => {
+  if (!c.canCs) { m.innerHTML = '<p class="err">لا تملك صلاحية إضافة دراسات الحالة.</p>'; return; }
+  const id = new URLSearchParams(location.search).get("id"); let ex = null;
+  if (id) { try { ex = await rpc("qm_case_get", { p_id: id }); } catch (e) { m.innerHTML = `<p class="err">${esc(mapErr(e))}</p>`; return; } }
+  casePage(m, ex);
+}, { role: "cs" });
+
+PAGES.caseReport = () => boot("sessions.html", async (m, c) => {
+  const id = new URLSearchParams(location.search).get("id"); let d;
+  try { d = await rpc("qm_case_get", { p_id: id }); } catch (e) { m.innerHTML = `<p class="err">${esc(mapErr(e))}</p>`; return; }
+  const D = d.details || {}, s = d.student, val = (k) => { const x = D[k]; if (!x) return ""; return Array.isArray(x.v) ? x.v.join("، ") : x.v || ""; };
+  const sec = ([t, F]) => { const rows = F.filter(([k]) => val(k) || D[k]?.n).map(([k, tt]) => `<tr><th>${tt}</th><td>${esc(val(k))}</td><td>${esc(D[k]?.n || "")}</td></tr>`).join(""); return rows ? `<h4>${t}</h4><table class="cs-rt"><tbody>${rows}</tbody></table>` : ""; };
+  const sess = d.sessions.map((x) => { const A = (x.actions || []).map((a) => esc(CS_ACT.find((y) => y[0] === a)?.[1] || a) + (x.acts?.[a] ? ` (${esc(x.acts[a])})` : "")).join("، ");
+    return `<tr><td>${x.no}</td><td>${esc(fmtShort(x.date))}</td><td>${esc(x.topic || "")}</td><td>${A}</td><td>${esc(x.recommendations || "")}</td></tr>`; }).join("");
+  m.innerHTML = `<div class="acts no-print"><a class="btn sm sec" href="sessions.html?t=cases">رجوع</a><button class="btn sm" id="pr" type="button">${ico("check")}طباعة التقرير</button></div>
+    <article class="cs-rp"><div class="cs-stamp">سري</div>
+      <header class="cs-rh">${moeHTML}<div><b>متوسطة لبيد بن ربيعة</b><small>الإرشاد الطلابي · نظام قيمي</small></div></header>
+      <h2>دراسة حالة طالب</h2><p class="sub">رقم الدراسة ${d.no} · ${esc(fmtDay(d.case_date))}</p>
+      <table class="cs-rt"><tbody><tr><th>اسم الطالب</th><td>${esc(s.name)}</td></tr><tr><th>الصف والفصل</th><td>${klass(s)}</td></tr><tr><th>الأولوية</th><td>${CASE_PR[d.priority]}</td></tr><tr><th>حالة الدراسة</th><td>${CASE_ST[d.status][0]}</td></tr><tr><th>الموجه الطلابي</th><td>${esc(d.counselor || "")}</td></tr></tbody></table>
+      ${[...CASE_SECS, ["11. المتابعة والتقييم", [["follow", "موعد المراجعة القادمة"], ["result", "نتيجة الخطة حتى الآن"]]]].map(sec).join("")}
+      <h4>ما اتُّفق عليه في الجلسات الإرشادية</h4>${sess ? `<table class="cs-rt grid"><thead><tr><th>الجلسة</th><th>التاريخ</th><th>المحور</th><th>الإجراءات</th><th>التوصيات</th></tr></thead><tbody>${sess}</tbody></table>` : '<p class="sub">لا جلسات مسجلة لهذا الطالب.</p>'}
+      ${D.general?.n ? `<h4>ملاحظات الموجه</h4><p style="white-space:pre-wrap">${esc(D.general.n)}</p>` : ""}
+      <div class="cs-sgs rp"><div class="cs-sg"><b>الموجه الطلابي</b><div class="cs-blank"></div><small>${esc(d.counselor || "")}</small></div><div class="cs-sg"><b>وكيل شؤون الطلاب</b><div class="cs-blank"></div></div><div class="cs-sg"><b>مدير المدرسة</b><div class="cs-blank"></div></div><div class="cs-sg"><b>ولي الأمر</b><div class="cs-blank"></div></div></div>
       <footer class="cs-rf">وثيقة سرية: للموجه الطلابي ومن له صلاحية الاطلاع فقط، ولا يجوز تداولها.<br><b id="cpb"></b></footer></article>`;
   const stamp = () => { $("#cpb").textContent = `تمت الطباعة بواسطة الأستاذ ${c.who.name} · ${fmtT(new Date())}`; };
   stamp(); window.onbeforeprint = stamp; $("#pr").onclick = () => window.print();
