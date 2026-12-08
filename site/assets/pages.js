@@ -853,7 +853,7 @@ PAGES.hrecord = () => boot("health.html", async (m, c) => {
         <td><select data-f="sev" aria-label="الدرجة">${Object.entries(H_SEV).map(([k, v]) => `<option value="${k}" ${k === x.sev ? "selected" : ""}>${v[0]}</option>`).join("")}</select></td>
         <td class="at"><label class="btn sm sec hl-up">${ico("up")}<span>${x.file ? esc(x.file.name.slice(0, 14)) : x.att.length ? "استبدال" : "إرفاق"}</span><input type="file" data-f="file" accept="image/png,image/jpeg,image/webp,application/pdf" hidden></label>${x.att.length && !x.file ? `<button class="btn sm sec" type="button" data-o title="فتح التقرير">${ico("list")}</button>` : ""}</td>
         <td><input type="date" data-f="date" value="${esc(x.date)}" max="${todayISO()}" ${has ? "" : "hidden"} aria-label="تاريخ التقرير"></td>
-        <td class="ac">${f ? `<button class="gr-ib" type="button" data-add title="حالة أخرى لهذا المتعلم" aria-label="إضافة حالة أخرى">${ico("plus")}</button>` : ""}${x.id ? `<button class="gr-ib" type="button" data-end title="إنهاء المتابعة" aria-label="إنهاء المتابعة">${ico("x")}</button>` : ""}</td></tr>`; }).join("")}
+        <td class="ac">${f ? `<button class="gr-ib" type="button" data-add title="حالة أخرى لهذا المتعلم" aria-label="إضافة حالة أخرى">${ico("plus")}</button>` : ""}${x.id ? `<button class="gr-ib" type="button" data-end title="حذف هذه الحالة" aria-label="حذف هذه الحالة">${ico("x")}</button>` : !f ? `<button class="gr-ib" type="button" data-del title="حذف هذا السطر" aria-label="حذف هذا السطر">${ico("x")}</button>` : ""}</td></tr>`; }).join("")}
       </tbody></table></div><p class="err" id="hse" role="alert" style="padding:0 16px"></p></div>`;
     $("#hon").onchange = (e) => { st.only = e.target.checked; drawRoster(); };
     $("#hsv").onclick = save;
@@ -865,11 +865,12 @@ PAGES.hrecord = () => boot("health.html", async (m, c) => {
       $("[data-f=file]", tr).onchange = (e) => { x.file = e.target.files[0] || null; mark(); $("span", tr.querySelector(".hl-up")).textContent = x.file ? x.file.name.slice(0, 14) : (x.att.length ? "استبدال" : "إرفاق"); $("[data-f=date]", tr).hidden = !(x.att.length || x.file); };
       const o = $("[data-o]", tr); if (o) o.onclick = () => openAttachment(x.att[0]);
       const ad = $("[data-add]", tr); if (ad) ad.onclick = () => { const i = st.lines.lastIndexOf([...st.lines].reverse().find((y) => y.sid === x.sid)); st.lines.splice(i + 1, 0, mk(x, null)); drawRoster(); };
-      const en = $("[data-end]", tr); if (en) en.onclick = async () => { if (en.dataset.sure !== "1") { en.dataset.sure = "1"; en.classList.add("sure"); en.title = "اضغط مرة أخرى للتأكيد"; setTimeout(() => { en.dataset.sure = ""; en.classList.remove("sure"); }, 3500); return; }
-        try { await rpc("qm_health_set_status", { p_record: x.id, p_status: "resolved" }); toast("أُنهيت المتابعة"); loadRoster(); } catch (e) { toast(mapErr(e), true); } }; }); };
+      const dl = $("[data-del]", tr); if (dl) dl.onclick = () => { st.lines = st.lines.filter((y) => y.k !== x.k); drawRoster(); };
+      const en = $("[data-end]", tr); if (en) en.onclick = async () => { if (en.dataset.sure !== "1") { en.dataset.sure = "1"; en.classList.add("sure"); en.title = "اضغط مرة أخرى لتأكيد الحذف"; setTimeout(() => { en.dataset.sure = ""; en.classList.remove("sure"); }, 3500); return; }
+        try { await rpc("qm_health_set_status", { p_record: x.id, p_status: "resolved" }); toast("حُذفت الحالة"); loadRoster(); } catch (e) { toast(mapErr(e), true); } }; }); };
   const save = async () => { const er = $("#hse"), btn = $("#hsv"); er.textContent = "";
     const todo = st.lines.filter((x) => x.dirty); const bad = todo.find((x) => !x.cond && x.id);
-    if (bad) { er.textContent = "اختر المرض للسطر الذي تعدّله، أو أنهِ متابعته بزر ×."; return; }
+    if (bad) { er.textContent = "اختر المرض للسطر الذي تعدّله، أو احذفه بزر ×."; return; }
     const rows = todo.filter((x) => x.cond); const need = rows.find((x) => (x.att.length || x.file) && !x.date);
     if (need) { er.textContent = "اكتب تاريخ التقرير لـ " + shortName(need.name) + "."; return; }
     btn.disabled = true; let ok = 0;
