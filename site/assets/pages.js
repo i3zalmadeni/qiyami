@@ -602,7 +602,8 @@ Object.assign(PAGES, {
     const mark = (k) => $$("#rq button").forEach((b) => b.classList.toggle("on", b.dataset.q === k));
     $$("#rq button").forEach((b) => (b.onclick = () => { $("#rf").value = RNG[b.dataset.q][1]; $("#rt").value = t0; mark(b.dataset.q); run(); }));
     $("#rf").onchange = $("#rt").onchange = () => mark("");
-    $("#pr").onclick = () => window.print();
+    const stamp = () => { $("#cpb").textContent = `تمت الطباعة بواسطة الأستاذ ${c.who.name} · ${fmtT(new Date())}`; };
+  stamp(); window.onbeforeprint = stamp; $("#pr").onclick = () => window.print();
     $("#csv").onclick = () => {
       const rows = [["القسم", "البند", "العدد"]];
       const add = (s, a) => a.forEach((r) => rows.push([s, r.name, r.n]));
@@ -1053,7 +1054,7 @@ PAGES.session = () => boot("sessions.html", async (m, c) => {
 }, { role: "cs" });
 
 // تقرير الجلسة السري بالهوية المعتمدة
-PAGES.sessionReport = () => boot("sessions.html", async (m) => {
+PAGES.sessionReport = () => boot("sessions.html", async (m, c) => {
   const id = new URLSearchParams(location.search).get("id"); let d;
   try { d = await rpc("qm_cs_get", { p_id: id }); } catch (e) { m.innerHTML = `<p class="err">${esc(mapErr(e))}</p>`; return; }
   const D = d.details || {}, P = D.pts || {}, o = CS_OUT[d.outcome], kv = (k, v) => (v ? `<tr><th>${k}</th><td>${esc(v)}</td></tr>` : "");
@@ -1072,6 +1073,7 @@ PAGES.sessionReport = () => boot("sessions.html", async (m) => {
       <h4>إقرار الاطلاع</h4><p class="sub">أقرّ أنا الطالب بأنني اطلعت على هذه الجلسة.</p>
       <div class="cs-sgs rp">${d.students.map((s) => { const g = d.signatures[s.id]; return `<div class="cs-sg"><b>${esc(shortName(s.name))}</b>${g ? `<img alt="توقيع ${esc(s.name)}" src="${g.data}"><small>${esc(fmtT(g.at))}</small>` : '<div class="cs-blank"></div><small>لم يوقّع بعد</small>'}</div>`; }).join("")}
         <div class="cs-sg"><b>الموجه الطلابي</b><div class="cs-blank"></div><small>${esc(d.counselor || "")}</small></div></div>
-      <footer class="cs-rf">وثيقة سرية: للموجه الطلابي ومن له صلاحية الاطلاع فقط، ولا يجوز تداولها.</footer></article>`;
-  $("#pr").onclick = () => window.print();
+      <footer class="cs-rf">وثيقة سرية: للموجه الطلابي ومن له صلاحية الاطلاع فقط، ولا يجوز تداولها.<br><b id="cpb"></b></footer></article>`;
+  const stamp = () => { $("#cpb").textContent = `تمت الطباعة بواسطة الأستاذ ${c.who.name} · ${fmtT(new Date())}`; };
+  stamp(); window.onbeforeprint = stamp; $("#pr").onclick = () => window.print();
 }, { role: "cs" });
