@@ -79,7 +79,7 @@ const PAGES = {
     const st = { grade: "", section: "", rows: [], sel: new Set() };
     F.sections = F.sections.filter((x) => canSection(x.id)); F.grades = F.grades.filter((g) => F.sections.some((x) => x.grade === g.code));
     if (!F.sections.length) { m.innerHTML = noSectionsMsg(); return; }
-    m.innerHTML = `<div class="card gr-steps"><div class="gr-step"><span>المرحلة</span><div class="gr-chips"><button type="button" aria-pressed="true">المتوسطة</button></div></div>
+    m.innerHTML = `<div class="card gr-steps hl-pills"><div class="gr-step"><span>المرحلة</span><div class="gr-chips"><button type="button" aria-pressed="true">المتوسطة</button></div></div>
         <div class="gr-step"><span>الصف</span><div class="gr-chips" id="gG">${F.grades.map((g) => `<button type="button" data-g="${esc(g.code)}" aria-pressed="false">${esc(g.name)}</button>`).join("")}</div></div>
         <div class="gr-step" id="gSw" hidden><span>الفصل</span><div class="gr-chips" id="gS"></div></div>
         <div class="acts"><button class="btn sec" id="one" type="button">${ico("search")}منح متعلم واحد بالبحث عن اسمه</button></div></div>
@@ -807,10 +807,10 @@ async function healthDetail(id, c, onChange) {
 // بوابة الحالات الصحية: لكل منسوب، البحث باسم المتعلم أو التصفية بالمرض
 PAGES.hportal = () => boot("health.html", async (m, c) => {
   const F = await rpc("qm_pub_filters"), st = { q: "", cond: "", grade: "", section: "" };
-  m.innerHTML = `<div class="card hl-bar"><div class="hl-find"><label for="hq">ابحث باسم المتعلم</label><input id="hq" type="search" placeholder="اكتب جزءاً من الاسم" autocomplete="off"></div>
+  m.innerHTML = `<div class="card hl-bar"><div class="hl-row"><div class="hl-find"><label for="hq">ابحث باسم المتعلم</label><input id="hq" type="search" placeholder="اكتب جزءاً من الاسم" autocomplete="off"></div>
       <div class="two"><div><label for="hg">الصف</label><select id="hg"><option value="">كل الصفوف</option>${F.grades.map((g) => `<option value="${esc(g.code)}">${esc(g.name)}</option>`).join("")}</select></div>
-      <div><label for="hsx">الفصل</label><select id="hsx" disabled><option value="">كل الفصول</option></select></div></div>
-      <label>فرز بالمرض</label><div class="gr-chips" id="hcs"></div></div>
+      <div><label for="hsx">الفصل</label><select id="hsx" disabled><option value="">كل الفصول</option></select></div></div></div>
+      <label>فرز بالمرض</label><div class="gr-chips hl-pills" id="hcs"></div></div>
     <p class="sub hl-sum" id="hsum" role="status"></p><div id="hl"></div>
     <p class="sub">بيانات سرية للعناية والمتابعة فقط. لا تُشارَك مع غير المعنيين ولا تُذكر أمام الطلاب. تقارير الحالات وملاحظاتها الخاصة للموجه الطلابي فقط.</p>`;
   const load = async () => { try {
@@ -1043,7 +1043,7 @@ PAGES.csviews = () => boot("sessions.html", async (m, c) => {
   m.innerHTML = '<div id="cvv"></div>';
   const loadViews = async (who) => { const box = $("#cvv"); box.innerHTML = '<p class="sub">جارٍ التحميل…</p>';
     try { const V = await rpc("qm_cs_views_list", { p_viewer: who || null });
-      box.innerHTML = `<p class="sub">من شاهد أي جلسة ومتى. اختر شخصاً لرؤية الجلسات التي شاهدها.</p><div class="gr-chips" id="cvc"><button type="button" data-w="" aria-pressed="${!who}">الكل</button>${V.viewers.map((v) => `<button type="button" data-w="${v.id}" aria-pressed="${v.id === who}">${esc(shortName(v.name))}${v.role ? `<small>${esc(v.role)}</small>` : ""}<small>${v.n}</small></button>`).join("")}</div>
+      box.innerHTML = `<p class="sub">من شاهد أي جلسة ومتى. اختر شخصاً لرؤية الجلسات التي شاهدها.</p><div class="gr-chips hl-pills" id="cvc"><button type="button" data-w="" aria-pressed="${!who}">الكل</button>${V.viewers.map((v) => `<button type="button" data-w="${v.id}" aria-pressed="${v.id === who}">${esc(shortName(v.name))}${v.role ? `<small>${esc(v.role)}</small>` : ""}<small>${v.n}</small></button>`).join("")}</div>
         <div class="mt">${V.rows.length ? V.rows.map((r) => `<div class="item cs-it" data-s="${r.session_id}"><div class="row2"><div><b>${esc(r.viewer)}</b>${r.role ? ` <small>${esc(r.role)}</small>` : ""} شاهد جلسة ${CS_KIND[r.kind]} رقم ${r.no}<br><small>${esc(r.students || "")} · ${esc(fmtDay(r.session_date))}</small></div><small>${esc(fmtT(r.viewed_at))}</small></div></div>`).join("") : empty("eye", "لا مشاهدات بعد", "تظهر هنا الجلسات التي يفتحها كل شخص.")}</div>`;
       $$("#cvc button", box).forEach((b) => (b.onclick = () => loadViews(b.dataset.w)));
       $$("[data-s]", box).forEach((el) => (el.onclick = () => csDetail(el.dataset.s, F, topics, load)));

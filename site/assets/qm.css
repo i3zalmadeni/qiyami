@@ -1098,3 +1098,11 @@ main.hubmain,main#main{padding-top:24px;padding-bottom:32px}
 .cs-sec.c6{--c:#b3267a}.cs-sec.c7{--c:#b8860b}.cs-sec.c8{--c:#0f766e}.cs-sec.c9{--c:#5b5bd6}.cs-sec.c10{--c:#b3261e}.cs-sec.c11{--c:#475569}
 .cs-sec .cs-cf{background:color-mix(in srgb,var(--c) 5%,#fff);border-color:color-mix(in srgb,var(--c) 22%,#fff)}
 .cs-parts+.cs-pg{margin-top:14px}
+
+/* الحالات الصحية: أزرار التصفية بشكل التبويبات الموحد، والبحث في صف واحد */
+.hl-pills .gr-chips button,.gr-chips.hl-pills button{border-radius:99px;padding:7px 16px}
+.hl-row{display:grid;grid-template-columns:2fr 2fr;gap:12px;align-items:end;margin-bottom:12px}
+.hl-row .two{margin:0}
+@media(max-width:760px){.hl-row{grid-template-columns:1fr}}
+.hl-row .hl-find{margin:0;padding:0;border:0}
+#hl+p.sub{margin-top:14px}
